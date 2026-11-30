@@ -10,6 +10,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Capabilities.Ai;
 using SkyCD.SDK.Capabilities.Menu;
 using SkyCD.Plugin.Ai.Description;
 using Xunit;
@@ -193,6 +194,29 @@ public sealed class AcpDescriptionTests
         if (scenario == "normal") Assert.Equal("A concise cached-content description.", (await generation).Text);
         else await Assert.ThrowsAsync<DescriptionAgentException>(() => generation);
         Assert.DoesNotContain(Directory.GetDirectories(Path.GetTempPath(), "skycd-description-*"), path => !before.Contains(path));
+    }
+
+    [Fact]
+    public async Task SharedGenerationSendsExplicitImagesAndRejectsUnnegotiatedAudio()
+    {
+        var executable = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "FakeAgent",
+            OperatingSystem.IsWindows() ? "SkyCD.Acp.FakeAgent.exe" : "SkyCD.Acp.FakeAgent"));
+        var options = Options with
+        {
+            Executable = executable,
+            Arguments = ["image-request"],
+            Sources = new DescriptionContextOptions(Images: true, Audio: true)
+        };
+        var request = new AiGenerationRequest("fake-model", "Describe this attachment.",
+            [new AiContent.Text("Image"), new AiContent.Binary("image/png", new byte[] { 1, 2, 3 })], ["text/plain"]);
+        Assert.Equal("A concise cached-content description.",
+            await AcpDescriptionClient.GenerateContentAsync(options, request, CancellationToken.None));
+
+        var exception = await Assert.ThrowsAsync<DescriptionAgentException>(() =>
+            AcpDescriptionClient.GenerateContentAsync(options,
+                request with { Input = [new AiContent.Binary("audio/wav", new byte[] { 1, 2, 3 })] },
+                CancellationToken.None));
+        Assert.Contains("audio/wav", exception.Message);
     }
 
     [Fact]
