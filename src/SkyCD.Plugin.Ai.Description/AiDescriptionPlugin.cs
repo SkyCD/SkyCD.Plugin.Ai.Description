@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -6,6 +7,8 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Configuration;
+using SkyCD.SDK.Capabilities.Ai;
+using SkyCD.SDK.Capabilities.AiText;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.Plugin.Ai.Description.Exceptions;
 using SkyCD.Plugin.Ai.Description.Models;
@@ -13,7 +16,8 @@ using SkyCD.Plugin.Ai.Description.Sources;
 
 namespace SkyCD.Plugin.Ai.Description;
 
-public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapability, IDescriptionGenerationPlanner, IPluginConfigurationCapability
+public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapability, IDescriptionGenerationPlanner,
+    IPluginConfigurationCapability, IAiTextGenerationCapability, IAiGenerationCapability
 {
     public const string PluginVersion = "1.0.0";
     private readonly string configurationPath;
@@ -47,6 +51,66 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
         var options = await LoadOptionsAsync(cancellationToken);
         return await generate(options, context, cancellationToken);
     }
+
+    public IReadOnlyList<AiTextTarget> GetTargets()
+    {
+        var plan = GetPlan();
+        if (!plan.IsEnabled)
+        {
+            return [];
+        }
+        return [new AiTextTarget(TextTargetId(plan.ProviderName, plan.Model), $"{plan.ProviderName} · ACP",
+            plan.ProcessingDestination)];
+    }
+
+    public async Task<string> GenerateTextAsync(AiTextRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var options = await LoadOptionsAsync(cancellationToken);
+        if (request.TargetId != TextTargetId(Path.GetFileName(options.Executable), options.Model))
+        {
+            throw new DescriptionAgentException("the selected text-generation agent is no longer configured");
+        }
+        return await AcpDescriptionClient.GenerateTextAsync(options, request, cancellationToken);
+    }
+
+    IReadOnlyList<AiGenerationTarget> IAiGenerationApi.GetTargets()
+    {
+        var plan = GetPlan();
+        if (!plan.IsEnabled)
+        {
+            return [];
+        }
+
+        var mediaTypes = new List<string> { "text/plain" };
+        if (plan.ContextOptions.Images)
+        {
+            mediaTypes.Add("image/*");
+        }
+
+        if (plan.ContextOptions.Audio)
+        {
+            mediaTypes.Add("audio/*");
+        }
+
+        return [new(TextTargetId(plan.ProviderName, plan.Model), $"{plan.ProviderName} · ACP",
+            plan.ProcessingDestination, mediaTypes, ["text/plain"])];
+    }
+
+    async Task<IReadOnlyList<AiContent>> IAiGenerationApi.GenerateAsync(AiGenerationRequest request,
+        CancellationToken cancellationToken)
+    {
+        var options = await LoadOptionsAsync(cancellationToken);
+        if (request.TargetId != TextTargetId(Path.GetFileName(options.Executable), options.Model))
+        {
+            throw new DescriptionAgentException("the selected generation agent is no longer configured");
+        }
+
+        var text = await AcpDescriptionClient.GenerateContentAsync(options, request, cancellationToken);
+        return [new AiContent.Text(text)];
+    }
+
+    private static string TextTargetId(string provider, string? model) => model is null ? provider : provider + ":" + model;
 
     /// <summary>
     /// Reports the locally configured provider without launching it or sending context. A missing, disabled

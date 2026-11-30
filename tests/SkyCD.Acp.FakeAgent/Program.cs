@@ -18,6 +18,16 @@ while (await Console.In.ReadLineAsync() is { } line)
     {
         if (scenario == "hang") { await Task.Delay(Timeout.Infinite); return; }
         if (scenario == "crash") return;
+        if (scenario == "image-request")
+        {
+            var prompt = request.GetProperty("params").GetProperty("prompt");
+            if (prompt.GetArrayLength() != 3 || prompt[2].GetProperty("type").GetString() != "image" ||
+                prompt[2].GetProperty("mimeType").GetString() != "image/png" ||
+                prompt[2].GetProperty("data").GetString() != "AQID")
+            {
+                return;
+            }
+        }
         await Console.Out.WriteLineAsync(JsonSerializer.Serialize(new
         {
             jsonrpc = "2.0",
