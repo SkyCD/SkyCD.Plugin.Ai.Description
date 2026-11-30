@@ -1,0 +1,5 @@
+<Solution>
+    <Project Path="src/SkyCD.Plugin.Ai.Description/SkyCD.Plugin.Ai.Description.csproj" />
+    <Project Path="tests/SkyCD.Plugin.Ai.Description.Tests/SkyCD.Plugin.Ai.Description.Tests.csproj" />
+    <Project Path="tests/SkyCD.Acp.FakeAgent/SkyCD.Acp.FakeAgent.csproj" />
+</Solution>

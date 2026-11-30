@@ -1,0 +1,977 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0": {
+      "coverlet.collector": {
+        "type": "Direct",
+        "requested": "[10.1.0, )",
+        "resolved": "10.1.0",
+        "contentHash": "SlYCIHnBYxINSUpR75SiM5JEmnx11pqT+Ac/C/fUqTTA0dLPl9eYzmFXKKuxmQhL3ZdTQl4PBD3YdAxAauaKLQ=="
+      },
+      "Microsoft.NET.Test.Sdk": {
+        "type": "Direct",
+        "requested": "[18.11.0, )",
+        "resolved": "18.11.0",
+        "contentHash": "xf/bR0LNkhK0SnadDRlZIQmC4sac5Wk0e1WAdiQjRN3MSo6gQ9M2c4c1XRNnVGjfOvckh704W5CJ19AL0/Xsdg==",
+        "dependencies": {
+          "Microsoft.CodeCoverage": "18.11.0",
+          "Microsoft.TestPlatform.TestHost": "18.11.0"
+        }
+      },
+      "SkyCD.SDK": {
+        "type": "Direct",
+        "requested": "[3.0.0-alpha.3, 3.0.0-alpha.3]",
+        "resolved": "3.0.0-alpha.3",
+        "contentHash": "FDIV1YNnkp7CNknkAbAaLnaddzouH9vjGP5cVfoMeD97SVBbdxdBowWU8Y9XE25JJGKulI6zCf+EfpQkcqSVYg=="
+      },
+      "xunit": {
+        "type": "Direct",
+        "requested": "[2.9.3, )",
+        "resolved": "2.9.3",
+        "contentHash": "TlXQBinK35LpOPKHAqbLY4xlEen9TBafjs0V5KnA4wZsoQLQJiirCR4CbIXvOH8NzkW4YeJKP5P/Bnrodm0h9Q==",
+        "dependencies": {
+          "xunit.analyzers": "1.18.0",
+          "xunit.assert": "2.9.3",
+          "xunit.core": "[2.9.3]"
+        }
+      },
+      "xunit.runner.visualstudio": {
+        "type": "Direct",
+        "requested": "[4.0.1, )",
+        "resolved": "4.0.1",
+        "contentHash": "8CoAaZkniVekR1ycJyxn+hOz+6ZQCDPcoIsIs6ujd4WyFcBMlxGNU15Qb8Uxd4iO4UmOuETb0M6vzBbwX/mfLA=="
+      },
+      "Ace4896.DBus.Services.Secrets": {
+        "type": "Transitive",
+        "resolved": "1.6.0",
+        "contentHash": "nxsuG/mGrBZKgbaS4K+WIk6/ujwNhbqNntaD0g4xV/RI7B37q58bT52jQdBpM0Yu59FSxtrofXYWIpQI+lvwSQ==",
+        "dependencies": {
+          "Tmds.DBus.Generator": "0.92.0",
+          "Tmds.DBus.Protocol": "0.92.0"
+        }
+      },
+      "AsyncKeyedLock": {
+        "type": "Transitive",
+        "resolved": "8.1.3",
+        "contentHash": "/4iI329KfH9KiQe09QjCf5iM4pTsOSNdVwTRxHyFRUXlOtEh4TwLFsX8isHpAAyz3HvmRRhs5eJRlwD7qcK7jA=="
+      },
+      "Avalonia": {
+        "type": "Transitive",
+        "resolved": "12.1.6",
+        "contentHash": "juogZu7ASS2KMtSqOMa8nGJ5I1Ile/3PG3JR+tD73liDr30qgilEsqNVQw3KIXJvuFc9m3Mf9NzGWc3sQvnlXA==",
+        "dependencies": {
+          "Avalonia.BuildServices": "11.3.2",
+          "Avalonia.Remote.Protocol": "12.1.6",
+          "MicroCom.Runtime": "0.11.6"
+        }
+      },
+      "Avalonia.BuildServices": {
+        "type": "Transitive",
+        "resolved": "11.3.2",
+        "contentHash": "qHDToxto1e3hci5YqbG9n0Ty8mlp3zBUN5wT66wKqaDVzXyQ0do3EnRILd4Ke9jpvsktaPpgE0YjEk7hornryQ=="
+      },
+      "Avalonia.Remote.Protocol": {
+        "type": "Transitive",
+        "resolved": "12.1.6",
+        "contentHash": "55fcjPpzkzPaSSMczUjpKHKWcuJo6dJHHkLXgT8nMP80ijYASzdPdf86173R7CqPitw8E8nJ229Jqpu/EyUVow=="
+      },
+      "BouncyCastle.Cryptography": {
+        "type": "Transitive",
+        "resolved": "2.7.0",
+        "contentHash": "U+12df8UEWHgBi04YVf/Lgi2dy3SItlIYvHjjEVa/BngCQIzDCDRBk50DDByCfDvSbe5pRNFr3b7UrVK2kMcLw=="
+      },
+      "CommunityToolkit.Mvvm": {
+        "type": "Transitive",
+        "resolved": "8.4.2",
+        "contentHash": "WadCzGEc2U+3e20avRLng4qNtt4zoOGWrdUISqJWrHe3/FSnrYjuM5Sb4yQb09LhkBXrrI4Zt3dLKgRMbItsrg=="
+      },
+      "Couchbase.Lite": {
+        "type": "Transitive",
+        "resolved": "4.1.3",
+        "contentHash": "eqb4TbfAcyqN9ZiC1RPVq6gc3WF6GM6eWBYR2ODJ3/tJtOkqcR4YpM+jLebEcJbKkdrd54cI9Ck5nnvf/H6lYw==",
+        "dependencies": {
+          "Couchbase.Lite.Support.NetDesktop": "[4.1.3]",
+          "Microsoft.Extensions.DependencyInjection": "9.0.8",
+          "SerialQueue": "2.1.0"
+        }
+      },
+      "Couchbase.Lite.Support.NetDesktop": {
+        "type": "Transitive",
+        "resolved": "4.1.3",
+        "contentHash": "Jtlac0cTR/iEOz27eBeetPxUoUcJdwsJDZiQF9fMD+InfDNiwozTrgZe4LBy75QJuHNv74qSWYsHSrZhsX5tOg=="
+      },
+      "DryIoc.dll": {
+        "type": "Transitive",
+        "resolved": "5.4.3",
+        "contentHash": "yhXOG3SOxeWYxBAWskNRDD8fzw5hriEawv4VN4WKaFHOuubiop4kxe2rkWTEyCnTgRVgxVUSQCDBBkZqwPm1iQ=="
+      },
+      "Duende.IdentityModel": {
+        "type": "Transitive",
+        "resolved": "8.1.0",
+        "contentHash": "ncmC2ISg0efTqY74xI6gaLKlv4mErT5ruYK262dkSnAv07g9qYC2++q7AWWs1FyP2c0YZ6LvUtcoJmxZqYyVrA=="
+      },
+      "FluentFTP": {
+        "type": "Transitive",
+        "resolved": "55.1.0",
+        "contentHash": "RXA6WEaziJiSt/lrOxbpxfkOyTY1YaeQiCKzsVoQQxEwcoI0dtoTzGiqS47mrqq3zBuETMwaVjI7FLTCcJC80w=="
+      },
+      "Humanizer.Core": {
+        "type": "Transitive",
+        "resolved": "3.0.10",
+        "contentHash": "yZIhtw8sYuvsONzQbZxWpR60tMWYHXoo0DL6nyOqSFiU5POjBTSEyWFpTQtJEZuy+oqiYTXKXY/Mjx7KnqIQFw=="
+      },
+      "IconPacks.Avalonia": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "oNHDrZLL6VNBgrUEuq+aBbqzSH1k+PhFAyn73bI9uCRIb1ho5VO75gGhv/ZDDHj5vNthf0cqlhG66crOnVQbsQ==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.BootstrapIcons": "2.0.0",
+          "IconPacks.Avalonia.BoxIcons": "2.0.0",
+          "IconPacks.Avalonia.BoxIcons2": "2.0.0",
+          "IconPacks.Avalonia.CircumIcons": "2.0.0",
+          "IconPacks.Avalonia.Codicons": "2.0.0",
+          "IconPacks.Avalonia.Coolicons": "2.0.0",
+          "IconPacks.Avalonia.Core": "2.0.0",
+          "IconPacks.Avalonia.Entypo": "2.0.0",
+          "IconPacks.Avalonia.EvaIcons": "2.0.0",
+          "IconPacks.Avalonia.FeatherIcons": "2.0.0",
+          "IconPacks.Avalonia.FileIcons": "2.0.0",
+          "IconPacks.Avalonia.FontAwesome": "2.0.0",
+          "IconPacks.Avalonia.FontAwesome5": "2.0.0",
+          "IconPacks.Avalonia.FontAwesome6": "2.0.0",
+          "IconPacks.Avalonia.Fontaudio": "2.0.0",
+          "IconPacks.Avalonia.Fontisto": "2.0.0",
+          "IconPacks.Avalonia.ForkAwesome": "2.0.0",
+          "IconPacks.Avalonia.GameIcons": "2.0.0",
+          "IconPacks.Avalonia.Ionicons": "2.0.0",
+          "IconPacks.Avalonia.JamIcons": "2.0.0",
+          "IconPacks.Avalonia.KeyruneIcons": "2.0.0",
+          "IconPacks.Avalonia.Lucide": "2.0.0",
+          "IconPacks.Avalonia.Material": "2.0.0",
+          "IconPacks.Avalonia.MaterialDesign": "2.0.0",
+          "IconPacks.Avalonia.MaterialLight": "2.0.0",
+          "IconPacks.Avalonia.MemoryIcons": "2.0.0",
+          "IconPacks.Avalonia.Microns": "2.0.0",
+          "IconPacks.Avalonia.MingCuteIcons": "2.0.0",
+          "IconPacks.Avalonia.Modern": "2.0.0",
+          "IconPacks.Avalonia.MynaUIIcons": "2.0.0",
+          "IconPacks.Avalonia.Octicons": "2.0.0",
+          "IconPacks.Avalonia.PhosphorIcons": "2.0.0",
+          "IconPacks.Avalonia.PicolIcons": "2.0.0",
+          "IconPacks.Avalonia.PixelartIcons": "2.0.0",
+          "IconPacks.Avalonia.RPGAwesome": "2.0.0",
+          "IconPacks.Avalonia.RadixIcons": "2.0.0",
+          "IconPacks.Avalonia.RemixIcon": "2.0.0",
+          "IconPacks.Avalonia.SimpleIcons": "2.0.0",
+          "IconPacks.Avalonia.Typicons": "2.0.0",
+          "IconPacks.Avalonia.Unicons": "2.0.0",
+          "IconPacks.Avalonia.VaadinIcons": "2.0.0",
+          "IconPacks.Avalonia.WeatherIcons": "2.0.0",
+          "IconPacks.Avalonia.Zondicons": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.BootstrapIcons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "tmCua6J1ZcMhYSMkZ3nU8j3ST2eb6tfCbXUgRVXr/JITbsnuY6ojNVQQcs/8TmmkL+BNLJWog7PvV3y9ZkL0fA==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.BoxIcons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "eJszcdDQk9THcbLSClCxYfVKxZ/vK4oVNEDMhVFkOPZti5OnAf9pD68gJbp2rZvt2U8gIGYd24ykyxpwYPyBZA==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.BoxIcons2": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "ofC0jzxoilWSSHBZVat50885HggoXrgSiAsOzak1tg9SJsAkcnyWSm8FCIx3EzPb3+ByiOU+7yPoQWAit720GA==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.CircumIcons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "lvPPt9at8BvdANadx/me3HMYo4xqxlMszIwMSVzHnRG+p/zkAk4adQognkRZXqlMf8K3Pf11YPnFqUYdfVfeBQ==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.Codicons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "tNkk3zQmyyxDrrIgb4WYMfCpFVWwixE0sYwDsl/R9WsU1P84yI7C5y/Nmp7LHWjklRJkZwd5SSSl59z4wC7tug==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.Coolicons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "l34mH44Gf3FHSz18tDeVR3txcC+ad0qnSXwOGL+l8YK01Yfg87i+OgynMeJ54S3pQ9JltkQfpBWeN0va/GakjA==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.Core": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "pe8x+Tg5/GxkIAT4QW4ZfKI62dne0Aunm4/0zNCQ7vtiedCdJDd6+pGeEfUq0lQZY7yY1FflCW360A2I53A4Iw==",
+        "dependencies": {
+          "Avalonia": "11.0.13"
+        }
+      },
+      "IconPacks.Avalonia.Entypo": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "HSQH8s+UITCGU9czJIqr6TkaistLjpi47aCQXTjK9+NSuwler5ex0BP2URm/wxiY6IuayPe2xUvRMXq77kV5Ag==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.EvaIcons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "jZ0AjiD5D0T34+fjZutyztuFlcuJ2HAaq2Zapg+VvY2/62+HW5bIG5kMwFzg40osY9bOtpDnN4XzzmeF7FQZFw==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.FeatherIcons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "oeGhRaD8NJ0fD8I30dB2tjrj0/FKHrDkbayCMTqKTJLqSxVmoTLAM9mQyS0OzIO4pD0iY+bLSRyIh34oJOE6Lw==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.FileIcons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "FB1o73F2lD04rvm1E8XqA3OYgN4trQmUUx8q+Da2m4xjgmN8QrqGcrw5vr5HM3Los4T/v2cgp6Cq0FYgP8U+dQ==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.Fontaudio": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "QWP5O4avvQcnRuCmDBQRvrnyeoQTMV4y1CyfeXNcNjGSjRWnjZYkp3YnKy0T5wJDeX1f7BxGJ66KaMvAdBJR2g==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.FontAwesome": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "5f8eoiQ5UBLmNsreUsexJEpz7CydQ1x/kJt1g5VID9uduZjzJ5NHM1hGPjehRe0Ip8p19jgIb2dIX5mxYhrb0w==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.FontAwesome5": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "B5qlyl+NLaZTaXdYE4UEkvBtTcfqNp43oGOjThniW/66HcsW4gmQhpXBeimkBD9aZO6h9y5+1A2tFnH7gNu/og==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.FontAwesome6": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "JPc5howuwDpSeSYLnlY27xaF4xOZveUYAM3HEUL1hSvy651icTSkZs1fr+1QcVtbD609FSDRZunj33pjCoUkGg==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.Fontisto": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "aFGiuLLsfqtDUkeR36Y5QRrjrf/91NU+Usn8hdnCccazIc3PLR1uvPwSpUJIqjPKYfLxFNPiQh5rpxIyd/ldgQ==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.ForkAwesome": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "clBRlscRFfMorrxRgYNnbnoHCI/YLg62CDsmBNcWE1sgnU7+AivNYp9gLC14gcUPdlr3IwYxBiq2RrfhRE/Qrw==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.GameIcons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "TIMonXkGN2/yL4kEjeuuX4M+VkK0GBFIZdjOgUGLQTfnuD5lMfFDeZBhGwzKOg5mNl4IC6TeXcRIPaQjy4gRwg==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.Ionicons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "Q6nwVOf9U584pmGAiLJTsMe56LTgOWPnHrFpqaEmtageayYAPGD/B9h0bsFaYdaJYjgvUwcbAfvDEhe/dIw9aw==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.JamIcons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "lXZf6g5UcZY1xZM7MzErd6QZ/prqNozZOKphg8h26XFGuclLhL5Ax8YuHGeZ3Krqiz+bMXa2IiqmOvMpM17Gcw==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.KeyruneIcons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "nNp5CPLXyxxu6Ac1B0Ld+QhqmMu9YbCA06tRGiaL5XUfcfgzCjJiYN6HoNHVEnUug3Mqcp0MA2fuRUEJisZNuQ==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.Lucide": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "cV4eaULcYYU1QAQ5vTVQPXW2ADcM0NUJ0qlQSfM99MpUX0cSFfsDvS7WpUNIXCvAOZDITTmxvzKYZLtnRNfUOw==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.Material": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "ijVjFp8Iind6rrq3hRdaaIbJHar/jskRbXraJe5YjL6GpX/L9ifxvNXnzjGDddu1VDe9YaQlmVFWxbrPgnViQA==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.MaterialDesign": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "nZ6hBFFrHl9eb5na3EO6+eDd+dgAwvffHAjBo+9tJw9oIfExQ+SBO095vy6QpG+/NTyDaP5ecwbrQbsv2ZnvvQ==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.MaterialLight": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "cJ4BWFOS4iZQIrLpGBFsVKMDw5hzDXTwyo/i94sZMU82nRHlHnSGfsePFPh8HA8ryDEaNrwU1g0GFC0wzhHMZg==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.MemoryIcons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "JyNDCdPnHxoaF5ozlfHcNXnGrRaZsiW/uX7puCTyZdhj2F677oQFbk6xTxW9TYERoibsohABTsQbgp5jVHK+2Q==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.Microns": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "hbTaXZLV7zWfWLoE3nndoohjE7j/ipyA/1fy6zatFmDV5LsvhD1+0VZOWs1JwKDFKLcLzR9LmauucywofqEMlA==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.MingCuteIcons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "o7nxbaYzZcXXLTPYU9wOC7TvYbOYGaYlz+cJwYvHVG+5btRBpc9APUpXqbwneSn4HThPBzUFsmx57UTDQDo/Hg==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.Modern": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "OKXrjDOfNhBPf4kRU2fENprDP02da81H5wQlv9lWjjcuDTduVfZkfh5Cax6GDZMaU7ZgBqLF4TxN5x/vGhpusg==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.MynaUIIcons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "SbZ6jt63OI1dHcwTA7aZkLUhO4eN9VKXnRj/b5+D8IAtx86IXK53wpns3MfG9F31JdMA5IaIknFB3EyFsxt2cQ==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.Octicons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "XixE4/ggisMWFFViABqvtZ6b41twm3Z6TPDcTpGXpuNtOVe1txYS2T4NX8th4OuMGb74ee3NbzrSmwxaZibhHQ==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.PhosphorIcons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "O8CRalwVrFvPiK1IJZPpdOI7/nGfq2IK5J9rgDijmGNgVc9FK8g/ZGan8qCKL+ZlqdnfWZG7KZi1vk4boh7hkg==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.PicolIcons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "bo85Xd7XPtrMxS+ASK7SCgbX6YIfVt+BTeYiN4KVl23ejaGZ2H0csJOW0W6Io2glcm6oaUsQjUK4k+6IJ/TNvw==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.PixelartIcons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "g/kkNi5FLo9vaqoXVgG1T46WuxCFEpGVgabhjnGFwnUY8SZyBXrSHbvPD6m4ML9v2Pjrvkg/7OzsaYfX32KIcQ==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.RadixIcons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "I4nYdCJUbrqtZiEhgINtYEHas0+MS5m5aaMNzmImnjkgBPiQ8K+D4QV8DPm/NxYM7zeSAPu3Dhhej+4j+9h7Vw==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.RemixIcon": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "MXE0xh0mp0Tj5RG9mRJUXrprdJGQflZDGbtKw6JlFPTVcpz5Bpl5/atHSRL89mGpOCi+Hk/YvJF1kwEnyzvYnQ==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.RPGAwesome": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "IfqLbigmUX+gZk+mu//7HibTluCj1AfR+TECKbe/iipWS/fJmtOuKFlqr3zsr03sDe2+4c6pSlKi3cNOtT3IOQ==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.SimpleIcons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "Slcv0G4jl4Yj13H5TUFXALEq9yx6fdQRAyN9AqtRm9+tzKPlbpwYSLhtDW6DVcflxX5PlmRXUjD71aC1c0Al+Q==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.Typicons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "/sDph+8udgwsIXgTlDk8yLC/BJAwtJU5GYhEv+5+USYVZiBBKlHQjnLmYc667/tHkkpPp6DElIkfXGEQM00TYA==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.Unicons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "iteVyop0qojxZRZJrqxCPll7wLNmxmOHLma3hhh/BCelupHj0SvjzC9gSOwZe1t3jNEZr3W4ygn4qijocEc/yQ==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.VaadinIcons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "C36/+0MVm2neTKrSxs0B5Xbo0gdhwJAwxZsrSqxNphgrvxEnHAR6edj1cx42knWJYyByOHpjmXJsYGdi93uUbA==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.WeatherIcons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "0ANLGaFbdn3O4VCoXdhfBP5rqB1+7k65k24BtIzUK2UQtsdGFos0Xf+jsIxUxiTRJO5VTYYcEBtkuAxyl5soKw==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "IconPacks.Avalonia.Zondicons": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "O4OHwZemECYgpVlZ0Z+Sbog5DUNE0VK2hRgpNV6CjS179k47AJJlOn1vykfv91rjdFjfV1xvllIB5yVfnMvpwQ==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.Core": "2.0.0"
+        }
+      },
+      "MicroCom.Runtime": {
+        "type": "Transitive",
+        "resolved": "0.11.6",
+        "contentHash": "NdNWGDiZ6eS/Mf/9+QHR91cj1K7Hy+PX9yrHI/zM7xFYuj9IWT2uxtB6sCHjrnxAeLV9fut1R6zHDUGKX6f9lQ=="
+      },
+      "Microsoft.CodeCoverage": {
+        "type": "Transitive",
+        "resolved": "18.11.0",
+        "contentHash": "MhN9wpvL1Es4hfIYslrsVgIsUdDFxuOBTbAl9mGIMvFo8PP5CLf4DrGdNrfwWSyn0lqi6sssm+I/qkkLL3MU+g=="
+      },
+      "Microsoft.Extensions.Configuration": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "VQS/GkFU9oLQmXZv0AR/zluF0YAbEAoUQ5aYMqcRc2TWeKa6m2AjInAOnDhCcoWI5a6LQUCzTcl8B3DZZaPZLg==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration.Abstractions": "11.0.0",
+          "Microsoft.Extensions.Primitives": "11.0.0"
+        }
+      },
+      "Microsoft.Extensions.Configuration.Abstractions": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "oyBSWnEsEi9SZTiwAfuKIdVIiEZ7TvNOtdFaGqyzF9WtomNV+uZHCqhQbnz/ipjtM50BYJ4s0MWbYafolq2mAg==",
+        "dependencies": {
+          "Microsoft.Extensions.Primitives": "11.0.0"
+        }
+      },
+      "Microsoft.Extensions.Configuration.Binder": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "3eoaKF4Stat1PSN+KFwqmy04sM9DwGuHM1o1lHwuNFM/TqwQ+PCIvaQHS4lcT3kJl5rwvDK4w/rIlR0wc024eQ==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration": "11.0.0",
+          "Microsoft.Extensions.Configuration.Abstractions": "11.0.0"
+        }
+      },
+      "Microsoft.Extensions.DependencyInjection": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "KygQMITBDDPXw7+AAgdwQvVAaTXuDsc1iCAuvhO73ERxKX+d92cdbgZmpoYF7DIUq2hfs/yO2KD87uIreRy3MA==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.0"
+        }
+      },
+      "Microsoft.Extensions.DependencyInjection.Abstractions": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "a2c4Kp55miXT6G+DSb75pczXQJHgNMzPyZEyMxrrKxuQrgvctcDWJWD9fVe/uGbQdu4Z0c3B7AVKp1DXmD64nQ=="
+      },
+      "Microsoft.Extensions.Localization.Abstractions": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "sz8QmmJO4W/oo5ydej7LDbfD8p0HS+5oAATWQf7C9HEctoCmKDk3a/Prnz6MaRDOQ9V2wDNYq2fr4sE2gLDNIw=="
+      },
+      "Microsoft.Extensions.Logging": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "zsse8MOgo0bj2KAEsSkg9WtNAfZbHbTlGeqfhy5PGozomM3zQM0XzumSQzQ0451IWNSJWLqYaSIQEpCi2j1sCA==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection": "11.0.0",
+          "Microsoft.Extensions.Logging.Abstractions": "11.0.0",
+          "Microsoft.Extensions.Options": "11.0.0"
+        }
+      },
+      "Microsoft.Extensions.Logging.Abstractions": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "MTMO2V1eT9Dm5VIpJGLNwIjAjoBErUlfuB+DEaZ0tb8J+Nf/Xlj8he5AztK9p1iOJPIyuBeOrVy2u/CSdsfzPw==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.0",
+          "System.Diagnostics.DiagnosticSource": "11.0.0"
+        }
+      },
+      "Microsoft.Extensions.Logging.Configuration": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "zI04chEUw5Z14Jtfq4gWq/D3nnvWTqu1RMhdEMQb+gyRmMMNmeaBGL6kKvSNJ/C+lbsvhThKzYBjzdmhGn4rHg==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration": "11.0.0",
+          "Microsoft.Extensions.Configuration.Abstractions": "11.0.0",
+          "Microsoft.Extensions.Configuration.Binder": "11.0.0",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.0",
+          "Microsoft.Extensions.Logging": "11.0.0",
+          "Microsoft.Extensions.Logging.Abstractions": "11.0.0",
+          "Microsoft.Extensions.Options": "11.0.0",
+          "Microsoft.Extensions.Options.ConfigurationExtensions": "11.0.0"
+        }
+      },
+      "Microsoft.Extensions.Logging.Console": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "V4f0ON4Sg7j70MYeVb5hZn7Szmn0va2OfTgCqWdHkDoxaf9IyKNlKSCAEfGOS7ualCp+q7WbA6C2++svrzPziQ==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.0",
+          "Microsoft.Extensions.Logging": "11.0.0",
+          "Microsoft.Extensions.Logging.Abstractions": "11.0.0",
+          "Microsoft.Extensions.Logging.Configuration": "11.0.0",
+          "Microsoft.Extensions.Options": "11.0.0",
+          "System.Text.Json": "11.0.0"
+        }
+      },
+      "Microsoft.Extensions.Logging.Debug": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "HPSW9js0C8PZUVG9Vl6mZXQyNIF/YDov99OwpTYHzTjIIa57QFRRoQW3sKCzVEGaIAEz++mErAF6IgVlf+Cw0g==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.0",
+          "Microsoft.Extensions.Logging": "11.0.0",
+          "Microsoft.Extensions.Logging.Abstractions": "11.0.0"
+        }
+      },
+      "Microsoft.Extensions.Logging.EventLog": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "SV2ntogzRxqDLxkYZMdfpRGMTn+yp7LsJjrlTx2lQLYRp2OZstkkfR6RqfKKXGIcbLwbUSoDjLpwdyXEH/uK7Q==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.0",
+          "Microsoft.Extensions.Logging": "11.0.0",
+          "Microsoft.Extensions.Logging.Abstractions": "11.0.0",
+          "Microsoft.Extensions.Logging.Configuration": "11.0.0",
+          "Microsoft.Extensions.Options": "11.0.0",
+          "System.Diagnostics.EventLog": "11.0.0"
+        }
+      },
+      "Microsoft.Extensions.Options": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "AaNswJ3NqdNCNqQVlU7iTkvrrrzqrSSxkOC3bLlrwv/CPN7YRz3HoJk7o4ey5v6U8bOHocHsyYoJ7ihK1KUWyQ==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.0",
+          "Microsoft.Extensions.Primitives": "11.0.0"
+        }
+      },
+      "Microsoft.Extensions.Options.ConfigurationExtensions": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "s4JrxDPwxk8pE6LFVj+M5TrDHxOVIoCnQBy5lexs5uAYeggPYwAc/pSDNgVuZN14pCmZGCInygI/2ylCdLYShw==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration.Abstractions": "11.0.0",
+          "Microsoft.Extensions.Configuration.Binder": "11.0.0",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.0",
+          "Microsoft.Extensions.Options": "11.0.0",
+          "Microsoft.Extensions.Primitives": "11.0.0"
+        }
+      },
+      "Microsoft.Extensions.Primitives": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "HH2akbW2HeY/xeZJA5UceuQQX+1Pv/Kxrz/x4XPoH6wYDtgPIlBeOTZlQXlT+b50b1Ym/xfP+WJCX9FW4uLBXQ=="
+      },
+      "Microsoft.TestPlatform.ObjectModel": {
+        "type": "Transitive",
+        "resolved": "18.11.0",
+        "contentHash": "BXBHYnwSOljKute8UYCMXOLAdB7awxEMppPSpqOF1ZxLD/W/OH+vTBgFaXA7q0aditJTVXSMVenel+wOkEIyNg=="
+      },
+      "Microsoft.TestPlatform.TestHost": {
+        "type": "Transitive",
+        "resolved": "18.11.0",
+        "contentHash": "AKjwKpyRBwoQFQmpcchtoYlfJEBlaY/40uxBRi+qXP4NR7xT8t+XTJtOyEyumfvfJcH5pASs75LwNdXYRr4XNA==",
+        "dependencies": {
+          "Microsoft.TestPlatform.ObjectModel": "18.11.0"
+        }
+      },
+      "SerialQueue": {
+        "type": "Transitive",
+        "resolved": "2.1.0",
+        "contentHash": "rmQcrFXgcrqT9M6+xdxAK/JWx1vFuCRT8fTdce4ALdze2/8N5yMRW9Vmkresw+JpL+JC8zuC1HfDkrfVgBUIqA=="
+      },
+      "SkyCD.Testing": {
+        "type": "Transitive",
+        "resolved": "3.0.0-alpha.1",
+        "contentHash": "QVCg5cvApCr+3MAea7NbutA12MZ5fCrGE6Es3KvpLyV4G957YbkoxVWpJ3i8FO0LRmNnb/4XPtowQPNIAsH7hQ==",
+        "dependencies": {
+          "SkyCD.SDK": "[3.0.0-alpha.2]"
+        }
+      },
+      "SmartFormat": {
+        "type": "Transitive",
+        "resolved": "3.6.2",
+        "contentHash": "LMgV9QqRhYn+mBkGurpAf7U5LOJJ1MviD9s0MjN/DXn7BdUNWRzhgNmqzjDdrEQBoYaKjS2VkEYlcJQx560BaQ==",
+        "dependencies": {
+          "ZString": "2.6.0"
+        }
+      },
+      "SSH.NET": {
+        "type": "Transitive",
+        "resolved": "2026.0.1",
+        "contentHash": "74/nnq/n7EZLGLsUTt4aEE+/iet3B6ahi2iFfXgRXb6rNAvxsxLwbhLZ6lzITfAEB1vkmuAI3gXxOp2HcUMa2g==",
+        "dependencies": {
+          "BouncyCastle.Cryptography": "2.7.0",
+          "Microsoft.Extensions.Logging.Abstractions": "8.0.3"
+        }
+      },
+      "System.Diagnostics.DiagnosticSource": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "+boRR9uSKiIPtFeRLGwO5xylhDF80xpwM+dmk5jgIqqeUKLbujGkGICMTKqQrBzKO6fIp8BU8DV6YZkQukqo3A=="
+      },
+      "System.Diagnostics.EventLog": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "lKore9DXE1q8o6ss6/M7++xBpn2FMS0axaAypBspYLqY5OT1ZRPLzFGwF18l61aXfXTPpwkx5tYh4zMUHoAv/g=="
+      },
+      "System.IO.Pipelines": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "F3biHUDT5JWIKhEcZrRjKuYy7XGZOe3GOU2N6rSOQeZBx+Ko/PY7K+VaC3BwD+ofQ9k0MXIhEB7uqJSRkZAkQQ=="
+      },
+      "System.Reflection.MetadataLoadContext": {
+        "type": "Transitive",
+        "resolved": "10.0.15",
+        "contentHash": "BmEkRBijFmPeMP9xuJIUcRaTjCB8UXLdWeivMLTDZd1HS6DKGynBJJNPrlAeIboz8UFD4uhzzq3z5Xwy3v1XuA=="
+      },
+      "System.Security.Cryptography.ProtectedData": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "iS9iyAMwLDPFBzTdcREDkzRBYmwy7aENYl7EXxAvnNJNCbl7+UVRgJfWaVLtVjSeDmT3JIItgGODmuAPljXFww=="
+      },
+      "System.Text.Encodings.Web": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "yNdu/KHBHq1rCu0d6TwKWNL1SvomZB4c/S0l4XKF1PX0gOIlPfnGVeBg7sQ3dmgy5e3UA+JGidak3abyBdlYAQ=="
+      },
+      "System.Text.Json": {
+        "type": "Transitive",
+        "resolved": "11.0.0",
+        "contentHash": "hyLfq7fRYbq8m3ENGqgEYkqxLeLx2xmNMlf6UG1a7RQo9OsTsfm4Ch/E6O+A5vYQ2ThneLUn1CHF644lmH5QhA==",
+        "dependencies": {
+          "System.IO.Pipelines": "11.0.0",
+          "System.Text.Encodings.Web": "11.0.0"
+        }
+      },
+      "Tmds.DBus.Generator": {
+        "type": "Transitive",
+        "resolved": "0.92.0",
+        "contentHash": "fsxJjegaS65KdGcTnjg013fxvAClcGby/Jp1HfKr/tPKCkZ0os7ML4X1KDBi8dfIsxEgM8zVhP72iHehliu0tA=="
+      },
+      "Tmds.DBus.Protocol": {
+        "type": "Transitive",
+        "resolved": "0.95.2",
+        "contentHash": "4zlJSYYZGCKnF5xE1L5VEm5YsfjLTz5jlWBgvBxHA7yk8Lnys/6WWpeD+CWmNm4QmawR+x0xIbGGZNcMxcy8nQ=="
+      },
+      "WebDav.Client": {
+        "type": "Transitive",
+        "resolved": "2.9.0",
+        "contentHash": "GLhd1tQAJeuVO1sj3Wm/dkg0GEVWxk+XGl6rdegMSMHenZuOaWQw4PifWDsjNEC1dtV1/C8JJfK0qfdkM+VIgA=="
+      },
+      "xunit.abstractions": {
+        "type": "Transitive",
+        "resolved": "2.0.3",
+        "contentHash": "pot1I4YOxlWjIb5jmwvvQNbTrZ3lJQ+jUGkGjWE3hEFM0l5gOnBWS+H3qsex68s5cO52g+44vpGzhAt+42vwKg=="
+      },
+      "xunit.analyzers": {
+        "type": "Transitive",
+        "resolved": "1.18.0",
+        "contentHash": "OtFMHN8yqIcYP9wcVIgJrq01AfTxijjAqVDy/WeQVSyrDC1RzBWeQPztL49DN2syXRah8TYnfvk035s7L95EZQ=="
+      },
+      "xunit.assert": {
+        "type": "Transitive",
+        "resolved": "2.9.3",
+        "contentHash": "/Kq28fCE7MjOV42YLVRAJzRF0WmEqsmflm0cfpMjGtzQ2lR5mYVj1/i0Y8uDAOLczkL3/jArrwehfMD0YogMAA=="
+      },
+      "xunit.core": {
+        "type": "Transitive",
+        "resolved": "2.9.3",
+        "contentHash": "BiAEvqGvyme19wE0wTKdADH+NloYqikiU0mcnmiNyXaF9HyHmE6sr/3DC5vnBkgsWaE6yPyWszKSPSApWdRVeQ==",
+        "dependencies": {
+          "xunit.extensibility.core": "[2.9.3]",
+          "xunit.extensibility.execution": "[2.9.3]"
+        }
+      },
+      "xunit.extensibility.core": {
+        "type": "Transitive",
+        "resolved": "2.9.3",
+        "contentHash": "kf3si0YTn2a8J8eZNb+zFpwfoyvIrQ7ivNk5ZYA5yuYk1bEtMe4DxJ2CF/qsRgmEnDr7MnW1mxylBaHTZ4qErA==",
+        "dependencies": {
+          "xunit.abstractions": "2.0.3"
+        }
+      },
+      "xunit.extensibility.execution": {
+        "type": "Transitive",
+        "resolved": "2.9.3",
+        "contentHash": "yMb6vMESlSrE3Wfj7V6cjQ3S4TXdXpRqYeNEI3zsX31uTsGMJjEw6oD5F5u1cHnMptjhEECnmZSsPxB6ChZHDQ==",
+        "dependencies": {
+          "xunit.extensibility.core": "[2.9.3]"
+        }
+      },
+      "YamlDotNet": {
+        "type": "Transitive",
+        "resolved": "18.1.0",
+        "contentHash": "5K+9KFg2TdTl7VXv88Qzi/0lqK6JFoNP3lRuImPYGRV7K/QYklDyTrj4+A+KAki1JsQi6qKY+hDyY7d6WRqjrw=="
+      },
+      "ZString": {
+        "type": "Transitive",
+        "resolved": "2.6.0",
+        "contentHash": "XE8a+11nZg0LRaf+RGABEWaHIf8yGd5w8v/Ra1iWxMBmAVzwuKbW7G21mS0U7w7sh1lYcgckInWGgnz4qyET8A=="
+      },
+      "skycd.core": {
+        "type": "Project",
+        "dependencies": {
+          "Ace4896.DBus.Services.Secrets": "[1.6.0, )",
+          "AsyncKeyedLock": "[8.1.3, )",
+          "DryIoc.dll": "[5.4.3, )",
+          "Duende.IdentityModel": "[8.1.0, )",
+          "SkyCD.Couchbase": "[1.0.0, )",
+          "SkyCD.Plugin.Runtime": "[1.0.0, )",
+          "System.Security.Cryptography.ProtectedData": "[11.0.0, )",
+          "Tmds.DBus.Protocol": "[0.95.2, )"
+        }
+      },
+      "skycd.couchbase": {
+        "type": "Project",
+        "dependencies": {
+          "Couchbase.Lite": "[4.1.3, )",
+          "DryIoc.dll": "[5.4.3, )",
+          "Microsoft.Extensions.Logging.Abstractions": "[11.0.0, )"
+        }
+      },
+      "skycd.documents": {
+        "type": "Project",
+        "dependencies": {
+          "Avalonia": "[12.1.6, )",
+          "Couchbase.Lite": "[4.1.3, )",
+          "SkyCD.Couchbase": "[1.0.0, )",
+          "SkyCD.Formatting": "[1.0.0, )",
+          "SkyCD.UI": "[1.0.0, )"
+        }
+      },
+      "skycd.formatting": {
+        "type": "Project",
+        "dependencies": {
+          "Humanizer.Core": "[3.0.10, )"
+        }
+      },
+      "skycd.logging": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Extensions.Logging": "[11.0.0, )",
+          "Microsoft.Extensions.Logging.Console": "[11.0.0, )",
+          "Microsoft.Extensions.Logging.Debug": "[11.0.0, )",
+          "Microsoft.Extensions.Logging.EventLog": "[11.0.0, )"
+        }
+      },
+      "skycd.plugin.ai.description": {
+        "type": "Project",
+        "dependencies": {
+          "Avalonia": "[12.1.6, )",
+          "CommunityToolkit.Mvvm": "[8.4.2, )",
+          "SkyCD.SDK": "[3.0.0-alpha.3, 3.0.0-alpha.3]"
+        }
+      },
+      "skycd.plugin.host": {
+        "type": "Project",
+        "dependencies": {
+          "SkyCD.SDK": "[3.0.0-alpha.3, 3.0.0-alpha.3]"
+        }
+      },
+      "skycd.plugin.runtime": {
+        "type": "Project",
+        "dependencies": {
+          "Avalonia": "[12.1.6, )",
+          "Couchbase.Lite": "[4.1.3, )",
+          "DryIoc.dll": "[5.4.3, )",
+          "Microsoft.Extensions.Logging": "[11.0.0, )",
+          "Microsoft.Extensions.Logging.Abstractions": "[11.0.0, )",
+          "Microsoft.Extensions.Logging.Console": "[11.0.0, )",
+          "Microsoft.Extensions.Logging.Debug": "[11.0.0, )",
+          "Microsoft.Extensions.Logging.EventLog": "[11.0.0, )",
+          "SkyCD.Couchbase": "[1.0.0, )",
+          "SkyCD.Documents": "[1.0.0, )",
+          "SkyCD.Logging": "[1.0.0, )",
+          "SkyCD.Plugin.Host": "[1.0.0, )",
+          "SkyCD.SDK": "[3.0.0-alpha.3, 3.0.0-alpha.3]",
+          "System.Reflection.MetadataLoadContext": "[10.0.15, )"
+        }
+      },
+      "skycd.presentation": {
+        "type": "Project",
+        "dependencies": {
+          "Avalonia": "[12.1.6, )",
+          "CommunityToolkit.Mvvm": "[8.4.2, )",
+          "Couchbase.Lite": "[4.1.3, )",
+          "FluentFTP": "[55.1.0, )",
+          "Microsoft.Extensions.Localization.Abstractions": "[11.0.0, )",
+          "SSH.NET": "[2026.0.1, )",
+          "SkyCD.Core": "[1.0.0, )",
+          "SkyCD.Couchbase": "[1.0.0, )",
+          "SkyCD.Documents": "[1.0.0, )",
+          "SkyCD.Formatting": "[1.0.0, )",
+          "SkyCD.Plugin.Host": "[1.0.0, )",
+          "SkyCD.Plugin.Runtime": "[1.0.0, )",
+          "SkyCD.SDK": "[3.0.0-alpha.3, 3.0.0-alpha.3]",
+          "SkyCD.UI": "[1.0.0, )",
+          "WebDav.Client": "[2.9.0, )"
+        }
+      },
+      "skycd.testsupport": {
+        "type": "Project",
+        "dependencies": {
+          "SkyCD.SDK": "[3.0.0-alpha.3, 3.0.0-alpha.3]",
+          "SkyCD.Testing": "[3.0.0-alpha.1, 3.0.0-alpha.1]"
+        }
+      },
+      "skycd.ui": {
+        "type": "Project",
+        "dependencies": {
+          "Avalonia": "[12.1.6, )",
+          "IconPacks.Avalonia": "[2.0.0, )",
+          "IconPacks.Avalonia.Lucide": "[2.0.0, )",
+          "SkyCD.Formatting": "[1.0.0, )",
+          "SkyCD.SDK": "[3.0.0-alpha.3, 3.0.0-alpha.3]",
+          "SmartFormat": "[3.6.2, )",
+          "YamlDotNet": "[18.1.0, )"
+        }
+      }
+    }
+  }
+}
