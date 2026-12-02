@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Reflection;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -19,7 +20,8 @@ namespace SkyCD.Plugin.Ai.Description;
 public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapability, IDescriptionGenerationPlanner,
     IPluginConfigurationCapability, IAiTextGenerationCapability, IAiGenerationCapability
 {
-    public const string PluginVersion = "1.0.0";
+    public static readonly string PluginVersion = typeof(AiDescriptionPlugin).Assembly
+        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+', 2)[0];
     private readonly string configurationPath;
     private readonly Func<DescriptionAgentOptions, DescriptionContext, CancellationToken, Task<GeneratedDescription>> generate;
 

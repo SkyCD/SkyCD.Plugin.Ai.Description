@@ -5,6 +5,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading;
@@ -191,7 +192,15 @@ public sealed class AcpDescriptionTests
         var options = Options with { Executable = executable, Arguments = [scenario], Model = scenario == "normal" ? "fake-model" : null, TimeoutSeconds = scenario == "hang" ? 1 : 10 };
         var before = Directory.GetDirectories(Path.GetTempPath(), "skycd-description-*").ToHashSet();
         var generation = AcpDescriptionClient.GenerateAsync(options, Context(new DescriptionContextPart("content-text", "text/plain", "Seeded text")), default);
-        if (scenario == "normal") Assert.Equal("A concise cached-content description.", (await generation).Text);
+        if (scenario == "normal")
+        {
+            var result = await generation;
+            var releaseVersion = typeof(AiDescriptionPlugin).Assembly
+                .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
+            Assert.Equal("A concise cached-content description.", result.Text);
+            Assert.Equal(releaseVersion, result.PluginVersion);
+            Assert.StartsWith(options.PromptVersion + ":", result.PromptVersion);
+        }
         else await Assert.ThrowsAsync<DescriptionAgentException>(() => generation);
         Assert.DoesNotContain(Directory.GetDirectories(Path.GetTempPath(), "skycd-description-*"), path => !before.Contains(path));
     }
