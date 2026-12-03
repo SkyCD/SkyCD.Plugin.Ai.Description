@@ -71,7 +71,7 @@
                                    Width="20" Height="20" />
                         </Grid>
                     </Border>
-                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SkySpaceXs}">
+                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SkySpaceXxs}">
                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                    ToolTip.Tip="{Binding Name}" />
                         <TextBlock Text="{Binding Description}" Opacity="0.78"
