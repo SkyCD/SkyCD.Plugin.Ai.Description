@@ -11,6 +11,7 @@ using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Ai;
 using SkyCD.SDK.Capabilities.AiText;
 using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Capabilities.Logging;
 using SkyCD.Plugin.Ai.Description.Exceptions;
 using SkyCD.Plugin.Ai.Description.Models;
 using SkyCD.Plugin.Ai.Description.Sources;
@@ -18,23 +19,24 @@ using SkyCD.Plugin.Ai.Description.Sources;
 namespace SkyCD.Plugin.Ai.Description;
 
 public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapability, IDescriptionGenerationPlanner,
-    IPluginConfigurationCapability, IAiTextGenerationCapability, IAiGenerationCapability
+    IPluginConfigurationCapability, IAiTextGenerationCapability, IAiGenerationCapability, IPluginLoggerConsumer
 {
     public static readonly string PluginVersion = typeof(AiDescriptionPlugin).Assembly
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+', 2)[0];
     private readonly string configurationPath;
-    private readonly Func<DescriptionAgentOptions, DescriptionContext, CancellationToken, Task<GeneratedDescription>> generate;
+    private readonly Func<DescriptionAgentOptions, DescriptionContext, CancellationToken, Task<GeneratedDescription>>? generate;
+    private IPluginLogger? logger;
 
     public string ImplementationId => "acp";
 
     public string ImplementationName => "ACP agent";
 
     public AiDescriptionPlugin() : this(Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData),
-        "SkyCD", "ai-descriptions.json"), AcpDescriptionClient.GenerateAsync)
+        "SkyCD", "ai-descriptions.json"), null)
     { }
 
     public AiDescriptionPlugin(string configurationPath,
-        Func<DescriptionAgentOptions, DescriptionContext, CancellationToken, Task<GeneratedDescription>> generate,
+        Func<DescriptionAgentOptions, DescriptionContext, CancellationToken, Task<GeneratedDescription>>? generate,
         HttpClient? agentDownloadClient = null,
         HttpClient? registryClient = null)
     {
@@ -44,6 +46,8 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
         this.registryClient = registryClient ?? RegistryDownloads;
     }
 
+    public void InitializeLogger(IPluginLogger logger) => this.logger = logger;
+
     public MediaMetadataSchema Schema => new("skycd.ai-description.metadata", 1,
         new[] { "AiDescription", "AiDescriptionAgent", "AiDescriptionModel", "AiDescriptionPromptVersion", "AiDescriptionLanguage", "AiDescriptionOrigin", "AiDescriptionProcessingDestination", "AiDescriptionContextFingerprint", "AiDescriptionSourceFingerprint" }
             .Select(key => new MediaMetadataField(key, MediaMetadataType.Text)).ToArray());
@@ -51,7 +55,9 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
     public async Task<GeneratedDescription> GenerateAsync(DescriptionContext context, CancellationToken cancellationToken)
     {
         var options = await LoadOptionsAsync(cancellationToken);
-        return await generate(options, context, cancellationToken);
+        return await (generate is null
+            ? AcpDescriptionClient.GenerateAsync(options, context, cancellationToken, logger)
+            : generate(options, context, cancellationToken));
     }
 
     public IReadOnlyList<AiTextTarget> GetTargets()
@@ -73,7 +79,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
         {
             throw new DescriptionAgentException("the selected text-generation agent is no longer configured");
         }
-        return await AcpDescriptionClient.GenerateTextAsync(options, request, cancellationToken);
+        return await AcpDescriptionClient.GenerateTextAsync(options, request, cancellationToken, logger);
     }
 
     IReadOnlyList<AiGenerationTarget> IAiGenerationApi.GetTargets()
@@ -108,7 +114,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
             throw new DescriptionAgentException("the selected generation agent is no longer configured");
         }
 
-        var text = await AcpDescriptionClient.GenerateContentAsync(options, request, cancellationToken);
+        var text = await AcpDescriptionClient.GenerateContentAsync(options, request, cancellationToken, logger);
         return [new AiContent.Text(text)];
     }
 

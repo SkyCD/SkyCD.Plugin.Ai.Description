@@ -9,6 +9,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Capabilities.Logging;
 using SkyCD.SDK.Capabilities.Ai;
 using SkyCD.SDK.Capabilities.AiText;
 using SkyCD.Plugin.Ai.Description.Exceptions;
@@ -37,24 +38,24 @@ public sealed class AcpDescriptionClient
     }
 
     public static Task<GeneratedDescription> GenerateAsync(DescriptionAgentOptions options,
-        DescriptionContext context, CancellationToken cancellationToken) =>
+        DescriptionContext context, CancellationToken cancellationToken, IPluginLogger? logger = null) =>
         RunAsync(options, (client, directory, token) => client.DescribeAsync(options, context, directory, token),
-            cancellationToken);
+            cancellationToken, logger);
 
     public static Task<string> GenerateTextAsync(DescriptionAgentOptions options, AiTextRequest request,
-        CancellationToken cancellationToken) =>
+        CancellationToken cancellationToken, IPluginLogger? logger = null) =>
         GenerateContentAsync(options,
             new AiGenerationRequest(request.TargetId, request.Instructions, [new AiContent.Text(request.Input)],
-                ["text/plain"]), cancellationToken);
+                ["text/plain"]), cancellationToken, logger);
 
     public static Task<string> GenerateContentAsync(DescriptionAgentOptions options, AiGenerationRequest request,
-        CancellationToken cancellationToken) =>
+        CancellationToken cancellationToken, IPluginLogger? logger = null) =>
         RunAsync(options, (client, directory, token) => client.CompleteContentAsync(options, request, directory, token),
-            cancellationToken);
+            cancellationToken, logger);
 
     private static async Task<TResult> RunAsync<TResult>(DescriptionAgentOptions options,
         Func<AcpDescriptionClient, string, CancellationToken, Task<TResult>> invoke,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, IPluginLogger? logger = null)
     {
         options.Validate();
         var workingDirectory = Path.Combine(Path.GetTempPath(), "skycd-description-" + Guid.NewGuid().ToString("N"));
@@ -76,13 +77,16 @@ public sealed class AcpDescriptionClient
         AcpDescriptionClient? client = null;
         try
         {
+            logger?.Log(PluginLogLevel.Debug, "Starting an ACP agent request.");
             if (!process.Start()) throw new DescriptionAgentException("the configured ACP executable could not start");
             // Drain without retaining or logging stderr: agent output can contain credentials.
             var drain = DrainAsync(process.StandardError, timeout.Token);
             client = new AcpDescriptionClient(process.StandardOutput, process.StandardInput, options.MaxOutputCharacters);
             try
             {
-                return await invoke(client, workingDirectory, timeout.Token);
+                var result = await invoke(client, workingDirectory, timeout.Token);
+                logger?.Log(PluginLogLevel.Debug, "The ACP agent request completed.");
+                return result;
             }
             finally
             {
@@ -91,7 +95,22 @@ public sealed class AcpDescriptionClient
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
+            logger?.Log(PluginLogLevel.Warning, "The ACP agent request timed out.");
             throw new DescriptionAgentException("the ACP agent timed out; earlier accepted descriptions were retained");
+        }
+        catch (OperationCanceledException)
+        {
+            logger?.Log(PluginLogLevel.Debug, "The ACP agent request was canceled.");
+            throw;
+        }
+        catch (Exception exception)
+        {
+            if (logger?.IsEnabled(PluginLogLevel.Warning) == true)
+            {
+                logger.Log(PluginLogLevel.Warning, $"The ACP agent request failed ({exception.GetType().Name}).");
+            }
+
+            throw;
         }
         finally
         {
