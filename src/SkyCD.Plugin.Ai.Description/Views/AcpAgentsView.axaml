@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:converters="using:Avalonia.Data.Converters"
              xmlns:i18n="clr-namespace:SkyCD.UI.Localization;assembly=SkyCD.UI"
              xmlns:models="clr-namespace:SkyCD.Plugin.Ai.Description.Models"
              xmlns:views="clr-namespace:SkyCD.Plugin.Ai.Description.Views"
@@ -16,6 +17,10 @@
             <Setter Property="BorderBrush" Value="{DynamicResource SkyAcpAgentSelectedBorder}" />
             <Setter Property="BorderThickness" Value="2" />
             <Setter Property="Padding" Value="{DynamicResource SkyInsetMd}" />
+        </Style>
+        <Style Selector="Border.acpAgentCard Button">
+            <Setter Property="MinWidth" Value="90" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
         </Style>
         <Style Selector="Button.acpUseAgent">
             <Setter Property="Content" Value="{i18n:Translate {x:Static i18n:UiKeys.UseAcpAgent}}" />
@@ -77,10 +82,12 @@
                         <TextBlock Text="{Binding Description}" Opacity="0.78"
                                    TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Description}" />
                     </StackPanel>
-                    <Grid Grid.Row="1" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SkySpaceXs}">
-                        <TextBlock Text="{Binding DisplayVersion}" Opacity="0.7"
+                    <Grid Grid.Row="1" Grid.ColumnSpan="2" RowDefinitions="Auto,Auto" RowSpacing="{DynamicResource SkySpaceXs}">
+                        <TextBlock Text="{Binding DisplayVersion}"
+                                   IsVisible="{Binding DisplayVersion, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}" Opacity="0.7"
                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SkySpaceXs}">
+                        <WrapPanel Grid.Row="1" ItemsAlignment="End" ItemSpacing="{DynamicResource SkySpaceXs}"
+                                   LineSpacing="{DynamicResource SkySpaceXs}">
                             <Button Classes="acpUseAgent" IsVisible="{Binding IsInstalled}"
                                     Click="OnSelectAcpAgentClicked" />
                             <Button IsVisible="{Binding CanInstall}" Click="OnInstallAcpAgentClicked"
@@ -95,7 +102,7 @@
                                     Content="{i18n:Translate {x:Static i18n:UiKeys.LocateAcpAgent}}" />
                             <TextBlock IsVisible="{Binding !HasAvailableAction}" Opacity="0.7"
                                        Text="{i18n:Translate {x:Static i18n:UiKeys.AcpAgentUnavailable}}" />
-                        </StackPanel>
+                        </WrapPanel>
                     </Grid>
                 </Grid>
             </Border>
