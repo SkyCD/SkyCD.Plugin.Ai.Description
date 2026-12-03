@@ -21,7 +21,7 @@ jobs:
       contents: read
       pages: write
       id-token: write
-    uses: SkyCD/marketplace-feed-action/.github/workflows/publish.yml@v1.2.0
+    uses: SkyCD/marketplace-feed-action/.github/workflows/publish.yml@main
     with:
       publish: true
       display-name: 'Agent Description Generation'

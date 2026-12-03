@@ -1,6 +1,13 @@
 name: Plugin test matrix
 
 on:
+  workflow_call:
+    inputs:
+      plugin-ref:
+        description: Plugin revision selected for release validation
+        type: string
+        required: false
+        default: ''
   pull_request:
   merge_group:
   push:
@@ -25,6 +32,9 @@ jobs:
       NuGetPackageSourceCredentials_skycd: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }};ValidAuthenticationTypes=Basic
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.plugin-ref || github.ref }}
+          persist-credentials: false
       - uses: actions/checkout@v7
         with:
           repository: SkyCD/SkyCD
