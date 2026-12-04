@@ -25,7 +25,8 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+', 2)[0];
     private readonly string configurationPath;
     private readonly Func<DescriptionAgentOptions, DescriptionContext, CancellationToken, Task<GeneratedDescription>>? generate;
-    private IPluginLogger? logger;
+    private readonly ForwardingPluginLogger logger = new();
+    private readonly AcpDescriptionService service;
 
     public string ImplementationId => "acp";
 
@@ -42,11 +43,12 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
     {
         this.configurationPath = configurationPath;
         this.generate = generate;
+        service = new AcpDescriptionService(logger);
         this.agentDownloadClient = agentDownloadClient ?? AgentDownloads;
         this.registryClient = registryClient ?? RegistryDownloads;
     }
 
-    public void InitializeLogger(IPluginLogger logger) => this.logger = logger;
+    public void InitializeLogger(IPluginLogger hostLogger) => logger.Initialize(hostLogger);
 
     public MediaMetadataSchema Schema => new("skycd.ai-description.metadata", 1,
         new[] { "AiDescription", "AiDescriptionAgent", "AiDescriptionModel", "AiDescriptionPromptVersion", "AiDescriptionLanguage", "AiDescriptionOrigin", "AiDescriptionProcessingDestination", "AiDescriptionContextFingerprint", "AiDescriptionSourceFingerprint" }
@@ -56,7 +58,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
     {
         var options = await LoadOptionsAsync(cancellationToken);
         return await (generate is null
-            ? AcpDescriptionClient.GenerateAsync(options, context, cancellationToken, logger)
+            ? service.GenerateAsync(options, context, cancellationToken)
             : generate(options, context, cancellationToken));
     }
 
@@ -79,7 +81,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
         {
             throw new DescriptionAgentException("the selected text-generation agent is no longer configured");
         }
-        return await AcpDescriptionClient.GenerateTextAsync(options, request, cancellationToken, logger);
+        return await service.GenerateTextAsync(options, request, cancellationToken);
     }
 
     IReadOnlyList<AiGenerationTarget> IAiGenerationApi.GetTargets()
@@ -114,7 +116,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
             throw new DescriptionAgentException("the selected generation agent is no longer configured");
         }
 
-        var text = await AcpDescriptionClient.GenerateContentAsync(options, request, cancellationToken, logger);
+        var text = await service.GenerateContentAsync(options, request, cancellationToken);
         return [new AiContent.Text(text)];
     }
 

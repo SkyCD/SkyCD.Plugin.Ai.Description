@@ -191,7 +191,7 @@ public sealed class AcpDescriptionTests
             OperatingSystem.IsWindows() ? "SkyCD.Acp.FakeAgent.exe" : "SkyCD.Acp.FakeAgent"));
         var options = Options with { Executable = executable, Arguments = [scenario], Model = scenario == "normal" ? "fake-model" : null, TimeoutSeconds = scenario == "hang" ? 1 : 10 };
         var before = Directory.GetDirectories(Path.GetTempPath(), "skycd-description-*").ToHashSet();
-        var generation = AcpDescriptionClient.GenerateAsync(options, Context(new DescriptionContextPart("content-text", "text/plain", "Seeded text")), default);
+        var generation = new AcpDescriptionService().GenerateAsync(options, Context(new DescriptionContextPart("content-text", "text/plain", "Seeded text")), default);
         if (scenario == "normal")
         {
             var result = await generation;
@@ -219,10 +219,10 @@ public sealed class AcpDescriptionTests
         var request = new AiGenerationRequest("fake-model", "Describe this attachment.",
             [new AiContent.Text("Image"), new AiContent.Binary("image/png", new byte[] { 1, 2, 3 })], ["text/plain"]);
         Assert.Equal("A concise cached-content description.",
-            await AcpDescriptionClient.GenerateContentAsync(options, request, CancellationToken.None));
+            await new AcpDescriptionService().GenerateContentAsync(options, request, CancellationToken.None));
 
         var exception = await Assert.ThrowsAsync<DescriptionAgentException>(() =>
-            AcpDescriptionClient.GenerateContentAsync(options,
+            new AcpDescriptionService().GenerateContentAsync(options,
                 request with { Input = [new AiContent.Binary("audio/wav", new byte[] { 1, 2, 3 })] },
                 CancellationToken.None));
         Assert.Contains("audio/wav", exception.Message);
@@ -268,7 +268,7 @@ public sealed class AcpDescriptionTests
         var executable = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "FakeAgent/",
             OperatingSystem.IsWindows() ? "SkyCD.Acp.FakeAgent.exe" : "SkyCD.Acp.FakeAgent"));
         using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => AcpDescriptionClient.GenerateAsync(
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new AcpDescriptionService().GenerateAsync(
             Options with { Executable = executable, Arguments = ["hang"], TimeoutSeconds = 10 },
             Context(new DescriptionContextPart("content-text", "text/plain", "text")), cancellation.Token));
     }
