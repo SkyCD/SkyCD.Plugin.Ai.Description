@@ -16,7 +16,8 @@ public sealed partial class AiDescriptionPlugin
 
     /// <inheritdoc />
     public IReadOnlyList<PluginConfigurationDescriptor> Configurations =>
-        [new(AgentsConfigurationId, LocalizationService.Current.Get(UiKeys.AcpAgents), Order: -20)];
+        [new(AgentsConfigurationId, LocalizationService.Current.Get(UiKeys.AcpAgents),
+            Group: LocalizationService.Current.Get(UiKeys.AiGroup), Order: -20)];
 
     /// <inheritdoc />
     public Task<PluginConfigurationPage> CreatePageAsync(PluginConfigurationRequest request,

@@ -1,4 +1,5 @@
 using SkyCD.SDK.Capabilities.Menu;
+using SkyCD.UI.Localization;
 using Xunit;
 
 namespace SkyCD.Plugin.Ai.Description.Tests;
@@ -9,5 +10,13 @@ public sealed class AcpCapabilityTests
     public void ConfigurationPluginDoesNotContributeMenuItems()
     {
         Assert.False(typeof(IMenuPluginCapability).IsAssignableFrom(typeof(AiDescriptionPlugin)));
+    }
+
+    [Fact]
+    public void ConfigurationPageJoinsTheArtificialIntelligenceGroup()
+    {
+        var descriptor = Assert.Single(new AiDescriptionPlugin().Configurations);
+
+        Assert.Equal(LocalizationService.Current.Get(UiKeys.AiGroup), descriptor.Group);
     }
 }
