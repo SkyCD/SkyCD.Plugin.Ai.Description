@@ -107,9 +107,18 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
         var options = await LoadOptionsAsync(cancellationToken);
         if (request.TargetId != TextTargetId(Path.GetFileName(options.Executable), options.Model))
         {
-            throw new DescriptionAgentException("the selected text-generation agent is no longer configured");
+            throw new AiTextGenerationException(AiTextFailureKind.TargetUnavailable,
+                "the selected text-generation agent is no longer configured");
         }
-        return await service.GenerateTextAsync(options, request, cancellationToken);
+
+        try
+        {
+            return await service.GenerateTextAsync(options, request, cancellationToken);
+        }
+        catch (DescriptionAgentException exception)
+        {
+            throw AiTextFailures.FromAgentError(exception);
+        }
     }
 
     IReadOnlyList<AiGenerationTarget> IAiGenerationApi.GetTargets()
