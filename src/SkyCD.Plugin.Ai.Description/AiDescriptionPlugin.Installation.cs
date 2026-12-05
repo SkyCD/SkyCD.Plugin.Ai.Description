@@ -62,14 +62,14 @@ public sealed partial class AiDescriptionPlugin
     private async Task<AcpAgentChoice> InstallOrUpdateAgentAsync(string registryId, bool update, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        await settingsGate.WaitAsync(cancellationToken);
+        await installGate.WaitAsync(cancellationToken);
         try
         {
             return await InstallAgentCoreAsync(registryId, update, cancellationToken);
         }
         finally
         {
-            settingsGate.Release();
+            installGate.Release();
         }
     }
 
@@ -104,23 +104,26 @@ public sealed partial class AiDescriptionPlugin
             if (!choice.IsInstalled) throw new DescriptionAgentException("the installed agent's launch file could not be found");
             await File.WriteAllTextAsync(temporaryReceipt, JsonSerializer.Serialize(launch), cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            var options = previous is not null ? ReadAgentSettings() : null;
-            var migrate = previous is not null && options is not null && UsesManagedLaunch(options, local, previous);
-            if (migrate)
+            lock (settingsLock)
             {
-                var arguments = previous!.UsesNode ? options!.Arguments.Skip(1) : options!.Arguments;
-                if (arguments.SequenceEqual(previous.Arguments)) arguments = launch.Arguments;
-                if (launch.UsesNode) arguments = [choice.Arguments[0], .. arguments];
-                WriteAgentSettings(options! with { Executable = choice.Executable!, Arguments = arguments.ToArray() });
-            }
-            try
-            {
-                File.Move(temporaryReceipt, receipt, overwrite: true);
-            }
-            catch
-            {
-                if (migrate) WriteAgentSettings(options!);
-                throw;
+                var options = previous is not null ? ReadAgentSettings() : null;
+                var migrate = previous is not null && options is not null && UsesManagedLaunch(options, local, previous);
+                if (migrate)
+                {
+                    var arguments = previous!.UsesNode ? options!.Arguments.Skip(1) : options!.Arguments;
+                    if (arguments.SequenceEqual(previous.Arguments)) arguments = launch.Arguments;
+                    if (launch.UsesNode) arguments = [choice.Arguments[0], .. arguments];
+                    WriteAgentSettings(options! with { Executable = choice.Executable!, Arguments = arguments.ToArray() });
+                }
+                try
+                {
+                    File.Move(temporaryReceipt, receipt, overwrite: true);
+                }
+                catch
+                {
+                    if (migrate) WriteAgentSettings(options!);
+                    throw;
+                }
             }
             committed = true;
             if (previous is not null) TryDeleteRetiredInstall(ManagedDirectory(local, previous));
@@ -153,8 +156,7 @@ public sealed partial class AiDescriptionPlugin
 
     public void UninstallAgent(string registryId)
     {
-        settingsGate.Wait();
-        try
+        lock (settingsLock)
         {
             var local = Path.Combine(dataDirectory, "acp-agents");
             var launch = ReadManagedLaunch(local, registryId)
@@ -191,10 +193,6 @@ public sealed partial class AiDescriptionPlugin
                 throw;
             }
             if (moved) TryDeleteRetiredInstall(retired);
-        }
-        finally
-        {
-            settingsGate.Release();
         }
     }
 

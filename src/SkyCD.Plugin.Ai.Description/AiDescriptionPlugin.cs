@@ -29,7 +29,8 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+', 2)[0];
     private readonly string dataDirectory;
     private readonly IDescriptionSettingsStore fileStore;
-    private readonly SemaphoreSlim settingsGate = new(1, 1);
+    private readonly object settingsLock = new();
+    private readonly SemaphoreSlim installGate = new(1, 1);
     private IDescriptionSettingsStore settingsStore;
     private readonly Func<DescriptionAgentOptions, DescriptionContext, CancellationToken, Task<GeneratedDescription>>? generate;
     private readonly ForwardingPluginLogger logger = new();

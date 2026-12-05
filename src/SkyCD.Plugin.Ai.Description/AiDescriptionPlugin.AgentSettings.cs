@@ -157,8 +157,7 @@ public sealed partial class AiDescriptionPlugin
 
     public void SaveAgentSettings(AcpAgentChoice agent, bool activate = false)
     {
-        settingsGate.Wait();
-        try
+        lock (settingsLock)
         {
             var options = ReadAgentSettings();
             if (agent.Executable is { } executable)
@@ -188,10 +187,6 @@ public sealed partial class AiDescriptionPlugin
             if (activate) options = options with { Enabled = true };
             options.ValidateSettings();
             WriteAgentSettings(options);
-        }
-        finally
-        {
-            settingsGate.Release();
         }
     }
 
