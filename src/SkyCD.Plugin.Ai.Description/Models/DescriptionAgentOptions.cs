@@ -8,6 +8,10 @@ namespace SkyCD.Plugin.Ai.Description.Models;
 public sealed record DescriptionAgentOptions
 {
     public bool Enabled { get; init; }
+    /// <summary>Registry display name recorded when the agent was selected; falls back to the executable name.</summary>
+    public string? AgentName { get; init; }
+    /// <summary>Registry identity recorded when the agent was selected; used to resolve cached artwork.</summary>
+    public string? RegistryId { get; init; }
     public string Executable { get; init; } = string.Empty;
     public IReadOnlyList<string> Arguments { get; init; } = [];
     public IReadOnlyDictionary<string, string> Environment { get; init; } = new Dictionary<string, string>();

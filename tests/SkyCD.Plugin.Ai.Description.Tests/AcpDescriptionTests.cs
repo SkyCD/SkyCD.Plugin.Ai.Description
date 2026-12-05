@@ -642,7 +642,7 @@ public sealed class AcpDescriptionTests
         }
 
         var overhead = JsonSerializer.SerializeToUtf8Bytes(
-            new DescriptionAgentOptions { Executable = executable, Arguments = [""] },
+            new DescriptionAgentOptions { AgentName = "Agent", Executable = executable, Arguments = [""] },
             new JsonSerializerOptions { WriteIndented = true }).Length;
         var largestArgument = new string('a', 65536 - overhead);
         plugin.SaveAgentSettings(choice with { Arguments = [largestArgument] });

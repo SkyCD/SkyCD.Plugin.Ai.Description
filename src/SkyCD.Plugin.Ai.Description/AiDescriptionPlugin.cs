@@ -99,16 +99,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
             : generate(options, context, cancellationToken));
     }
 
-    public IReadOnlyList<AiTextTarget> GetTargets()
-    {
-        var plan = GetPlan();
-        if (!plan.IsEnabled)
-        {
-            return [];
-        }
-        return [new AiTextTarget(TextTargetId(plan.ProviderName, plan.Model), $"{plan.ProviderName} · ACP",
-            plan.ProcessingDestination)];
-    }
+    public IReadOnlyList<AiTextTarget> GetTargets() => CreateTextTarget() is { } created ? [created.Target] : [];
 
     public async Task<string> GenerateTextAsync(AiTextRequest request, CancellationToken cancellationToken = default)
     {
@@ -123,25 +114,87 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
 
     IReadOnlyList<AiGenerationTarget> IAiGenerationApi.GetTargets()
     {
-        var plan = GetPlan();
-        if (!plan.IsEnabled)
+        if (CreateTextTarget() is not { } created)
         {
             return [];
         }
 
         var mediaTypes = new List<string> { "text/plain" };
-        if (plan.ContextOptions.Images)
+        if (created.Sources.Images)
         {
             mediaTypes.Add("image/*");
         }
 
-        if (plan.ContextOptions.Audio)
+        if (created.Sources.Audio)
         {
             mediaTypes.Add("audio/*");
         }
 
-        return [new(TextTargetId(plan.ProviderName, plan.Model), $"{plan.ProviderName} · ACP",
-            plan.ProcessingDestination, mediaTypes, ["text/plain"])];
+        return [new AiGenerationTarget(created.Target.Id, created.Target.DisplayName,
+            created.Target.ProcessingDestination, mediaTypes, ["text/plain"])
+        {
+            Brand = created.Target.Brand,
+            IconPaths = created.Target.IconPaths
+        }];
+    }
+
+    /// <summary>
+    /// Advertises the configured agent with its recognizable registry name and cached icon.
+    /// The target id stays derived from the executable file name so saved selections survive the rename.
+    /// </summary>
+    private (AiTextTarget Target, DescriptionContextOptions Sources)? CreateTextTarget()
+    {
+        DescriptionAgentOptions options;
+        try
+        {
+            options = settingsStore.Load() ?? throw new DescriptionAgentException("configuration is missing");
+            options.Validate();
+        }
+        catch (Exception exception) when (exception is DescriptionAgentException or JsonException
+            or IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+
+        var name = ResolveAgentDisplayName(options);
+        var target = new AiTextTarget(TextTargetId(Path.GetFileName(options.Executable), options.Model),
+            $"{name} · ACP", options.ProcessingDestination)
+        {
+            IconPaths = ResolveAgentIconPaths(options)
+        };
+        return (target, options.Sources);
+    }
+
+    private static string ResolveAgentDisplayName(DescriptionAgentOptions options) =>
+        string.IsNullOrWhiteSpace(options.AgentName)
+            ? string.IsNullOrWhiteSpace(options.Executable) ? "ACP agent" : Path.GetFileName(options.Executable)
+            : options.AgentName;
+
+    private IReadOnlyList<string>? ResolveAgentIconPaths(DescriptionAgentOptions options)
+    {
+        if (string.IsNullOrWhiteSpace(options.RegistryId))
+        {
+            return null;
+        }
+
+        try
+        {
+            var agent = AcpAgentRegistry.Load(Path.Combine(dataDirectory, AcpAgentRegistry.FileName))
+                .Find(options.RegistryId);
+            if (agent is null)
+            {
+                return null;
+            }
+
+            var paths = ReadAgentIcon(agent, dataDirectory);
+            return paths.Count == 0 ? null : paths;
+        }
+        catch (Exception exception) when (exception is AcpRegistryException or IOException
+            or UnauthorizedAccessException)
+        {
+            // A missing or unreadable registry cache keeps the neutral glyph.
+            return null;
+        }
     }
 
     async Task<IReadOnlyList<AiContent>> IAiGenerationApi.GenerateAsync(AiGenerationRequest request,
@@ -173,9 +226,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
                 return Unavailable("configuration is missing");
             }
 
-            var providerName = string.IsNullOrWhiteSpace(options.Executable)
-                ? "ACP agent"
-                : Path.GetFileName(options.Executable);
+            var providerName = ResolveAgentDisplayName(options);
             if (!options.Enabled)
                 return new DescriptionGenerationPlan(false, providerName, PluginVersion, options.Model,
                     options.ProcessingDestination, options.Sources,
