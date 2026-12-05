@@ -62,20 +62,20 @@ public sealed partial class AiDescriptionPlugin
     private async Task<AcpAgentChoice> InstallOrUpdateAgentAsync(string registryId, bool update, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        using var operation = LockManagedSettings();
-        return await InstallAgentCoreAsync(registryId, update, cancellationToken);
-    }
-
-    private FileStream LockManagedSettings()
-    {
-        var path = Path.GetFullPath(configurationPath) + ".agent-lock";
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        return new FileStream(path, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
+        await settingsGate.WaitAsync(cancellationToken);
+        try
+        {
+            return await InstallAgentCoreAsync(registryId, update, cancellationToken);
+        }
+        finally
+        {
+            settingsGate.Release();
+        }
     }
 
     private async Task<AcpAgentChoice> InstallAgentCoreAsync(string registryId, bool update, CancellationToken cancellationToken)
     {
-        var directory = Path.GetDirectoryName(Path.GetFullPath(configurationPath))!;
+        var directory = dataDirectory;
         var agent = AcpAgentRegistry.Load(Path.Combine(directory, AcpAgentRegistry.FileName)).Find(registryId)
             ?? throw new DescriptionAgentException("the selected agent is no longer in the registry");
         var local = Path.Combine(directory, "acp-agents");
@@ -153,42 +153,49 @@ public sealed partial class AiDescriptionPlugin
 
     public void UninstallAgent(string registryId)
     {
-        using var operation = LockManagedSettings();
-        var local = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(configurationPath))!, "acp-agents");
-        var launch = ReadManagedLaunch(local, registryId)
-            ?? throw new DescriptionAgentException("SkyCD did not install this agent");
-        var installed = ManagedDirectory(local, launch);
-        var retired = Path.Combine(local, ".retired-" + Guid.NewGuid().ToString("N"));
-        var options = ReadAgentSettings();
-        var selected = UsesManagedLaunch(options, local, launch);
-        var moved = Directory.Exists(installed);
-        if (moved) Directory.Move(installed, retired);
-        var cleared = false;
+        settingsGate.Wait();
         try
         {
-            if (selected)
+            var local = Path.Combine(dataDirectory, "acp-agents");
+            var launch = ReadManagedLaunch(local, registryId)
+                ?? throw new DescriptionAgentException("SkyCD did not install this agent");
+            var installed = ManagedDirectory(local, launch);
+            var retired = Path.Combine(local, ".retired-" + Guid.NewGuid().ToString("N"));
+            var options = ReadAgentSettings();
+            var selected = UsesManagedLaunch(options, local, launch);
+            var moved = Directory.Exists(installed);
+            if (moved) Directory.Move(installed, retired);
+            var cleared = false;
+            try
             {
-                WriteAgentSettings(options with
+                if (selected)
                 {
-                    Enabled = false,
-                    Executable = string.Empty,
-                    Arguments = [],
-                    Environment = new Dictionary<string, string>(),
-                    AuthMethodId = null,
-                    Model = null,
-                    ProcessingDestination = "unknown"
-                });
-                cleared = true;
+                    WriteAgentSettings(options with
+                    {
+                        Enabled = false,
+                        Executable = string.Empty,
+                        Arguments = [],
+                        Environment = new Dictionary<string, string>(),
+                        AuthMethodId = null,
+                        Model = null,
+                        ProcessingDestination = "unknown"
+                    });
+                    cleared = true;
+                }
+                File.Delete(ReceiptPath(local, registryId));
             }
-            File.Delete(ReceiptPath(local, registryId));
+            catch
+            {
+                if (moved) Directory.Move(retired, installed);
+                if (cleared) WriteAgentSettings(options);
+                throw;
+            }
+            if (moved) TryDeleteRetiredInstall(retired);
         }
-        catch
+        finally
         {
-            if (moved) Directory.Move(retired, installed);
-            if (cleared) WriteAgentSettings(options);
-            throw;
+            settingsGate.Release();
         }
-        if (moved) TryDeleteRetiredInstall(retired);
     }
 
     private static string ManagedDirectory(string root, ManagedLaunch launch)
