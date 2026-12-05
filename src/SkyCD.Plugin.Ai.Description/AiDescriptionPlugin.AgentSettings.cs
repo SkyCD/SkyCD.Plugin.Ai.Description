@@ -164,12 +164,16 @@ public sealed partial class AiDescriptionPlugin
             {
                 if (!Path.IsPathFullyQualified(executable) || !File.Exists(executable))
                     throw new DescriptionAgentException("select an installed ACP executable");
-                if (!SameExecutable(executable, options.Executable) || !agent.Arguments.SequenceEqual(options.Arguments))
+                if (!SameExecutable(executable, options.Executable) || !agent.Arguments.SequenceEqual(options.Arguments)
+                    || !string.Equals(agent.Name, options.AgentName, StringComparison.Ordinal)
+                    || !string.Equals(agent.RegistryId, options.RegistryId, StringComparison.Ordinal))
                 {
                     if (!IsExecutable(executable))
                         throw new DescriptionAgentException("the selected ACP file is not executable");
                     options = options with
                     {
+                        AgentName = agent.Name,
+                        RegistryId = agent.RegistryId,
                         Executable = executable,
                         Arguments = agent.Arguments,
                         Environment = new Dictionary<string, string>(),
