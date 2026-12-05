@@ -12,6 +12,7 @@ using SkyCD.SDK.Capabilities.Ai;
 using SkyCD.SDK.Capabilities.AiText;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.SDK.Capabilities.Logging;
+using SkyCD.SDK.Capabilities.Storage;
 using SkyCD.Plugin.Ai.Description.Exceptions;
 using SkyCD.Plugin.Ai.Description.Models;
 using SkyCD.Plugin.Ai.Description.Sources;
@@ -19,11 +20,18 @@ using SkyCD.Plugin.Ai.Description.Sources;
 namespace SkyCD.Plugin.Ai.Description;
 
 public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapability, IDescriptionGenerationPlanner,
-    IPluginConfigurationCapability, IAiTextGenerationCapability, IAiGenerationCapability, IPluginLoggerConsumer
+    IPluginConfigurationCapability, IAiTextGenerationCapability, IAiGenerationCapability, IPluginLoggerConsumer,
+    IPluginAppStorageConsumer
 {
+    private const string SettingsCollectionName = "acp-description-settings";
+
     public static readonly string PluginVersion = typeof(AiDescriptionPlugin).Assembly
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+', 2)[0];
-    private readonly string configurationPath;
+    private readonly string dataDirectory;
+    private readonly IDescriptionSettingsStore fileStore;
+    private readonly object settingsLock = new();
+    private readonly SemaphoreSlim installGate = new(1, 1);
+    private IDescriptionSettingsStore settingsStore;
     private readonly Func<DescriptionAgentOptions, DescriptionContext, CancellationToken, Task<GeneratedDescription>>? generate;
     private readonly ForwardingPluginLogger logger = new();
     private readonly AcpDescriptionService service;
@@ -41,7 +49,10 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
         HttpClient? agentDownloadClient = null,
         HttpClient? registryClient = null)
     {
-        this.configurationPath = configurationPath;
+        ArgumentException.ThrowIfNullOrWhiteSpace(configurationPath);
+        dataDirectory = Path.GetDirectoryName(Path.GetFullPath(configurationPath))!;
+        fileStore = new FileDescriptionSettingsStore(configurationPath);
+        settingsStore = fileStore;
         this.generate = generate;
         service = new AcpDescriptionService(logger);
         this.agentDownloadClient = agentDownloadClient ?? AgentDownloads;
@@ -49,6 +60,32 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
     }
 
     public void InitializeLogger(IPluginLogger hostLogger) => logger.Initialize(hostLogger);
+
+    /// <summary>
+    /// Switches settings to the host-provided application storage so they survive restarts and stay
+    /// usable without an open catalog. A legacy settings file is imported once and then left untouched.
+    /// </summary>
+    public void InitializeAppStorage(IPluginAppStorageApi storage)
+    {
+        ArgumentNullException.ThrowIfNull(storage);
+        var appStore = new AppStorageDescriptionSettingsStore(storage.OpenCollection(SettingsCollectionName));
+        TryMigrateLegacySettings(appStore);
+        settingsStore = appStore;
+    }
+
+    private void TryMigrateLegacySettings(AppStorageDescriptionSettingsStore appStore)
+    {
+        try
+        {
+            if (appStore.HasSettings()) return;
+            if (fileStore.Load() is { } legacy) appStore.Save(legacy);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+            or DescriptionAgentException or JsonException)
+        {
+            // Migration is best effort: the host store stays usable and the legacy file is left in place.
+        }
+    }
 
     public MediaMetadataSchema Schema => new("skycd.ai-description.metadata", 1,
         new[] { "AiDescription", "AiDescriptionAgent", "AiDescriptionModel", "AiDescriptionPromptVersion", "AiDescriptionLanguage", "AiDescriptionOrigin", "AiDescriptionProcessingDestination", "AiDescriptionContextFingerprint", "AiDescriptionSourceFingerprint" }
@@ -130,21 +167,10 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
     {
         try
         {
-            var info = new FileInfo(configurationPath);
-            if (!info.Exists)
-            {
-                return Unavailable("configuration is missing");
-            }
-            if (info.Length > 65536)
-            {
-                return Unavailable("configuration exceeds 64 KiB");
-            }
-
-            var options = JsonSerializer.Deserialize<DescriptionAgentOptions>(File.ReadAllText(configurationPath),
-                new JsonSerializerOptions { PropertyNameCaseInsensitive = true, MaxDepth = 16 });
+            var options = settingsStore.Load();
             if (options is null)
             {
-                return Unavailable("configuration is invalid");
+                return Unavailable("configuration is missing");
             }
 
             var providerName = string.IsNullOrWhiteSpace(options.Executable)
@@ -179,14 +205,11 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
     private static DescriptionGenerationPlan Unavailable(string reason) =>
         new(false, string.Empty, PluginVersion, null, "unknown", new DescriptionContextOptions(), reason);
 
-    private async Task<DescriptionAgentOptions> LoadOptionsAsync(CancellationToken cancellationToken)
+    private Task<DescriptionAgentOptions> LoadOptionsAsync(CancellationToken cancellationToken)
     {
-        var info = new FileInfo(configurationPath);
-        if (!info.Exists || info.Length > 65536) throw new DescriptionAgentException("configuration is missing or exceeds 64 KiB");
-        var options = JsonSerializer.Deserialize<DescriptionAgentOptions>(await File.ReadAllTextAsync(configurationPath, cancellationToken),
-            new JsonSerializerOptions { PropertyNameCaseInsensitive = true, MaxDepth = 16 })
-            ?? throw new DescriptionAgentException("configuration is invalid");
+        cancellationToken.ThrowIfCancellationRequested();
+        var options = settingsStore.Load() ?? throw new DescriptionAgentException("configuration is missing");
         options.Validate();
-        return options;
+        return Task.FromResult(options);
     }
 }

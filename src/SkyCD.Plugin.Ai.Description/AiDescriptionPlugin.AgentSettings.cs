@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
@@ -20,7 +19,7 @@ public sealed partial class AiDescriptionPlugin
 
     public async Task RefreshRegistryAsync(CancellationToken cancellationToken)
     {
-        var directory = Path.GetDirectoryName(Path.GetFullPath(configurationPath))!;
+        var directory = dataDirectory;
         Directory.CreateDirectory(directory);
         var downloadFolder = Path.Combine(Path.GetTempPath(), "skycd-acp-registry-" + Guid.NewGuid().ToString("N"));
         var temporaryPath = Path.Combine(downloadFolder, AcpAgentRegistry.FileName);
@@ -100,7 +99,7 @@ public sealed partial class AiDescriptionPlugin
     public AcpAgentSettings GetAgentSettings()
     {
         var options = ReadAgentSettings();
-        var directory = Path.GetDirectoryName(Path.GetFullPath(configurationPath))!;
+        var directory = dataDirectory;
         var registryPath = Path.Combine(directory, AcpAgentRegistry.FileName);
         List<AcpAgentChoice> agents = [];
         string? status = null;
@@ -158,69 +157,42 @@ public sealed partial class AiDescriptionPlugin
 
     public void SaveAgentSettings(AcpAgentChoice agent, bool activate = false)
     {
-        using var operation = LockManagedSettings();
-        var options = ReadAgentSettings();
-        if (agent.Executable is { } executable)
+        lock (settingsLock)
         {
-            if (!Path.IsPathFullyQualified(executable) || !File.Exists(executable))
-                throw new DescriptionAgentException("select an installed ACP executable");
-            if (!SameExecutable(executable, options.Executable) || !agent.Arguments.SequenceEqual(options.Arguments))
+            var options = ReadAgentSettings();
+            if (agent.Executable is { } executable)
             {
-                if (!IsExecutable(executable))
-                    throw new DescriptionAgentException("the selected ACP file is not executable");
-                options = options with
+                if (!Path.IsPathFullyQualified(executable) || !File.Exists(executable))
+                    throw new DescriptionAgentException("select an installed ACP executable");
+                if (!SameExecutable(executable, options.Executable) || !agent.Arguments.SequenceEqual(options.Arguments))
                 {
-                    Executable = executable,
-                    Arguments = agent.Arguments,
-                    Environment = new Dictionary<string, string>(),
-                    AuthMethodId = null,
-                    Model = null,
-                    ProcessingDestination = "unknown"
-                };
+                    if (!IsExecutable(executable))
+                        throw new DescriptionAgentException("the selected ACP file is not executable");
+                    options = options with
+                    {
+                        Executable = executable,
+                        Arguments = agent.Arguments,
+                        Environment = new Dictionary<string, string>(),
+                        AuthMethodId = null,
+                        Model = null,
+                        ProcessingDestination = "unknown"
+                    };
+                }
             }
-        }
-        else
-        {
-            throw new DescriptionAgentException("select an installed ACP executable");
-        }
+            else
+            {
+                throw new DescriptionAgentException("select an installed ACP executable");
+            }
 
-        if (activate) options = options with { Enabled = true };
-        options.ValidateSettings();
-        WriteAgentSettings(options);
-    }
-
-    private void WriteAgentSettings(DescriptionAgentOptions options)
-    {
-        var content = JsonSerializer.SerializeToUtf8Bytes(options, new JsonSerializerOptions { WriteIndented = true });
-        if (content.Length > 65536) throw new DescriptionAgentException("configuration exceeds 64 KiB");
-        var fullPath = Path.GetFullPath(configurationPath);
-        Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
-        var temporaryPath = fullPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            var fileOptions = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write };
-            if (!OperatingSystem.IsWindows())
-                fileOptions.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
-            using (var stream = new FileStream(temporaryPath, fileOptions))
-                stream.Write(content);
-            File.Move(temporaryPath, fullPath, overwrite: true);
-        }
-        finally
-        {
-            File.Delete(temporaryPath);
+            if (activate) options = options with { Enabled = true };
+            options.ValidateSettings();
+            WriteAgentSettings(options);
         }
     }
 
-    private DescriptionAgentOptions ReadAgentSettings()
-    {
-        var info = new FileInfo(configurationPath);
-        if (!info.Exists) return new DescriptionAgentOptions();
-        if (info.Length > 65536) throw new DescriptionAgentException("configuration exceeds 64 KiB");
-        var options = JsonSerializer.Deserialize<DescriptionAgentOptions>(File.ReadAllText(configurationPath),
-            new JsonSerializerOptions { PropertyNameCaseInsensitive = true, MaxDepth = 16 })
-            ?? throw new DescriptionAgentException("configuration is invalid");
-        return options with { Arguments = options.Arguments ?? [] };
-    }
+    private void WriteAgentSettings(DescriptionAgentOptions options) => settingsStore.Save(options);
+
+    private DescriptionAgentOptions ReadAgentSettings() => settingsStore.Load() ?? new DescriptionAgentOptions();
 
     private static bool SameExecutable(string? first, string second) => string.Equals(first, second,
         OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
