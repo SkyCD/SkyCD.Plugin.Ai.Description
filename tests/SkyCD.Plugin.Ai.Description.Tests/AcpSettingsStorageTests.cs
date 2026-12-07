@@ -27,13 +27,13 @@ public sealed class AcpSettingsStorageTests : IDisposable
 
     private string SettingsFile => Path.Combine(workspace.Root, "config", "ai-descriptions.json");
 
-    private AiDescriptionPlugin CreatePlugin() => new(SettingsFile, (_, _, _) =>
-        throw new InvalidOperationException("storage tests never launch an agent"));
+    private AiDescriptionPlugin CreatePlugin(IPluginSettingsStorage? storage = null) => new(SettingsFile, (_, _, _) =>
+        throw new InvalidOperationException("storage tests never launch an agent"), settingsStorage: storage);
 
     private static string Executable() => Environment.ProcessPath!;
 
     [Fact]
-    public void InitializeAppStorage_MigratesLegacyFileOnceAndLeavesItUntouched()
+    public void Constructor_MigratesLegacyFileOnceAndLeavesItUntouched()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(SettingsFile)!);
         var legacy = JsonSerializer.Serialize(new
@@ -45,16 +45,14 @@ public sealed class AcpSettingsStorageTests : IDisposable
             processingDestination = "unknown"
         });
         File.WriteAllText(SettingsFile, legacy);
-        var storage = new FakeAppStorageApi();
+        var storage = new FakeSettingsStorage();
 
-        var first = CreatePlugin();
-        first.InitializeAppStorage(storage);
+        var first = CreatePlugin(storage);
         Assert.Equal("legacy-model", first.GetPlan().Model);
 
         var rewritten = legacy.Replace("legacy-model", "rewritten-model", StringComparison.Ordinal);
         File.WriteAllText(SettingsFile, rewritten);
-        var second = CreatePlugin();
-        second.InitializeAppStorage(storage);
+        var second = CreatePlugin(storage);
 
         Assert.Equal("legacy-model", second.GetPlan().Model);
         Assert.Equal(rewritten, File.ReadAllText(SettingsFile));
@@ -64,19 +62,16 @@ public sealed class AcpSettingsStorageTests : IDisposable
     [Fact]
     public void AppStorage_PersistsSelectionAcrossInstancesWithoutLegacyFiles()
     {
-        var storage = new FakeAppStorageApi();
+        var storage = new FakeSettingsStorage();
         var executable = Executable();
-        var first = CreatePlugin();
-        first.InitializeAppStorage(storage);
+        var first = CreatePlugin(storage);
 
         first.SaveAgentSettings(new AcpAgentChoice("Agent", executable, ["--acp"]), activate: true);
 
-        Assert.IsAssignableFrom<IPluginAppStorageConsumer>(first);
         Assert.IsNotAssignableFrom<IPluginStorageConsumer>(first);
         Assert.False(Directory.Exists(Path.GetDirectoryName(SettingsFile)));
 
-        var second = CreatePlugin();
-        second.InitializeAppStorage(storage);
+        var second = CreatePlugin(storage);
 
         Assert.Equal(executable, second.GetAgentSettings().SelectedAgent?.Executable);
         Assert.True(second.GetPlan().IsEnabled);
@@ -85,10 +80,9 @@ public sealed class AcpSettingsStorageTests : IDisposable
     [Fact]
     public void AppStorage_ReadFailureReturnsUnavailablePlanWithoutLeakingDetails()
     {
-        var storage = new FakeAppStorageApi();
+        var storage = new FakeSettingsStorage();
         storage.Collection.OnGet = _ => throw new IOException("permission denied for /home/secret");
-        var plugin = CreatePlugin();
-        plugin.InitializeAppStorage(storage);
+        var plugin = CreatePlugin(storage);
 
         var plan = plugin.GetPlan();
 
@@ -102,9 +96,8 @@ public sealed class AcpSettingsStorageTests : IDisposable
     [Fact]
     public void AppStorage_SaveFailureReportsActionableErrorWithoutLeakingDetails()
     {
-        var storage = new FakeAppStorageApi();
-        var plugin = CreatePlugin();
-        plugin.InitializeAppStorage(storage);
+        var storage = new FakeSettingsStorage();
+        var plugin = CreatePlugin(storage);
         storage.Collection.OnUpsert = () => throw new UnauthorizedAccessException("denied C:\\Users\\secret");
 
         var exception = Assert.Throws<DescriptionAgentException>(() =>
@@ -119,9 +112,8 @@ public sealed class AcpSettingsStorageTests : IDisposable
     [Fact]
     public void AppStorage_ConcurrentSavesAreSerializedAndLeaveAReadableRecord()
     {
-        var storage = new FakeAppStorageApi();
-        var plugin = CreatePlugin();
-        plugin.InitializeAppStorage(storage);
+        var storage = new FakeSettingsStorage();
+        var plugin = CreatePlugin(storage);
         var executable = Executable();
 
         Parallel.For(0, 8, index =>
@@ -145,7 +137,7 @@ public sealed class AcpSettingsStorageTests : IDisposable
         Assert.True(plugin.GetPlan().IsEnabled);
     }
 
-    private sealed class FakeAppStorageApi : IPluginAppStorageApi
+    private sealed class FakeSettingsStorage : IPluginSettingsStorage
     {
         public List<string> OpenedCollections { get; } = [];
         public FakeCollection Collection { get; } = new("acp-description-settings");

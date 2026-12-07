@@ -15,7 +15,7 @@ public sealed class AcpCapabilityTests
     [Fact]
     public void ConfigurationPageJoinsTheArtificialIntelligenceGroup()
     {
-        var descriptor = Assert.Single(new AiDescriptionPlugin().Configurations);
+        var descriptor = Assert.Single(new AiDescriptionPlugin("ai-descriptions.json", null).Configurations);
 
         Assert.Equal(LocalizationService.Current.Get(UiKeys.AiGroup), descriptor.Group);
     }
