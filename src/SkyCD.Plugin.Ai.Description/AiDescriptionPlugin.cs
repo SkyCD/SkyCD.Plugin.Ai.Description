@@ -20,8 +20,7 @@ using SkyCD.Plugin.Ai.Description.Sources;
 namespace SkyCD.Plugin.Ai.Description;
 
 public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapability, IDescriptionGenerationPlanner,
-    IPluginConfigurationCapability, IAiTextGenerationCapability, IAiGenerationCapability, IPluginLoggerConsumer,
-    IPluginAppStorageConsumer
+    IPluginConfigurationCapability, IAiTextGenerationCapability, IAiGenerationCapability, IPluginLoggerConsumer
 {
     private const string SettingsCollectionName = "acp-description-settings";
 
@@ -31,7 +30,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
     private readonly IDescriptionSettingsStore fileStore;
     private readonly object settingsLock = new();
     private readonly SemaphoreSlim installGate = new(1, 1);
-    private IDescriptionSettingsStore settingsStore;
+    private readonly IDescriptionSettingsStore settingsStore;
     private readonly Func<DescriptionAgentOptions, DescriptionContext, CancellationToken, Task<GeneratedDescription>>? generate;
     private readonly ForwardingPluginLogger logger = new();
     private readonly AcpDescriptionService service;
@@ -40,19 +39,30 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
 
     public string ImplementationName => "ACP agent";
 
-    public AiDescriptionPlugin() : this(Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData),
-        "SkyCD", "ai-descriptions.json"), null)
+    public AiDescriptionPlugin(IPluginSettingsStorage settingsStorage) : this(Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData),
+        "SkyCD", "ai-descriptions.json"), null, settingsStorage:
+        settingsStorage ?? throw new ArgumentNullException(nameof(settingsStorage)))
     { }
 
     public AiDescriptionPlugin(string configurationPath,
         Func<DescriptionAgentOptions, DescriptionContext, CancellationToken, Task<GeneratedDescription>>? generate,
         HttpClient? agentDownloadClient = null,
-        HttpClient? registryClient = null)
+        HttpClient? registryClient = null,
+        IPluginSettingsStorage? settingsStorage = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(configurationPath);
         dataDirectory = Path.GetDirectoryName(Path.GetFullPath(configurationPath))!;
         fileStore = new FileDescriptionSettingsStore(configurationPath);
-        settingsStore = fileStore;
+        if (settingsStorage is null)
+        {
+            settingsStore = fileStore;
+        }
+        else
+        {
+            var appStore = new AppStorageDescriptionSettingsStore(settingsStorage.OpenCollection(SettingsCollectionName));
+            TryMigrateLegacySettings(appStore);
+            settingsStore = appStore;
+        }
         this.generate = generate;
         service = new AcpDescriptionService(logger);
         this.agentDownloadClient = agentDownloadClient ?? AgentDownloads;
@@ -60,18 +70,6 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
     }
 
     public void InitializeLogger(IPluginLogger hostLogger) => logger.Initialize(hostLogger);
-
-    /// <summary>
-    /// Switches settings to the host-provided application storage so they survive restarts and stay
-    /// usable without an open catalog. A legacy settings file is imported once and then left untouched.
-    /// </summary>
-    public void InitializeAppStorage(IPluginAppStorageApi storage)
-    {
-        ArgumentNullException.ThrowIfNull(storage);
-        var appStore = new AppStorageDescriptionSettingsStore(storage.OpenCollection(SettingsCollectionName));
-        TryMigrateLegacySettings(appStore);
-        settingsStore = appStore;
-    }
 
     private void TryMigrateLegacySettings(AppStorageDescriptionSettingsStore appStore)
     {
