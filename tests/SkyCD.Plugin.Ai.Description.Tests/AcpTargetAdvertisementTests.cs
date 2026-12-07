@@ -82,7 +82,7 @@ public sealed class AcpTargetAdvertisementTests
         workspace.CreateFile("acp-registry.json", RegistryCache);
         Directory.CreateDirectory(Path.Combine(directory, "acp-icons"));
         File.WriteAllText(Path.Combine(directory, "acp-icons", IconReceipt + ".json.svg"), IconSvg);
-        var plugin = new AiDescriptionPlugin(Path.Combine(directory, "ai-descriptions.json"),
+        var plugin = AcpPluginFixture.Create(Path.Combine(directory, "ai-descriptions.json"),
             (_, _, _) => throw new InvalidOperationException());
 
         var target = Assert.Single(plugin.GetTargets());
@@ -111,7 +111,7 @@ public sealed class AcpTargetAdvertisementTests
     public void SaveAgentSettingsRecordsDisplayName()
     {
         using var workspace = new TestWorkspace();
-        var plugin = new AiDescriptionPlugin(workspace.CreateFile("ai-descriptions.json", "{}"),
+        var plugin = AcpPluginFixture.Create(workspace.CreateFile("ai-descriptions.json", "{}"),
             (_, _, _) => throw new InvalidOperationException());
 
         plugin.SaveAgentSettings(
@@ -137,7 +137,7 @@ public sealed class AcpTargetAdvertisementTests
     }
 
     private static AiDescriptionPlugin OpenPlugin(TestWorkspace workspace, DescriptionAgentOptions options) =>
-        new(workspace.CreateFile("ai-descriptions.json", JsonSerializer.Serialize(options)),
+        AcpPluginFixture.Create(workspace.CreateFile("ai-descriptions.json", JsonSerializer.Serialize(options)),
             (_, _, _) => throw new InvalidOperationException());
 
     private const string RegistryCache = """

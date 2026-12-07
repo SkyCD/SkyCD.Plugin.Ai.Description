@@ -234,18 +234,21 @@ public sealed class AcpDescriptionTests
         using var workspace = new TestWorkspace();
         var directory = workspace.Root;
         var path = Path.Combine(directory, "settings.json");
+        var storage = new FakeSettingsStorage();
         var calls = 0;
-        var plugin = new AiDescriptionPlugin(path, (_, _, _) =>
+        var plugin = AcpPluginFixture.Create(path, (_, _, _) =>
         {
             calls++;
             throw new DescriptionAgentException("fake provider failure");
-        });
+        }, settingsStorage: storage);
         await Assert.ThrowsAsync<DescriptionAgentException>(() => plugin.GenerateAsync(Context(), default));
         Assert.Equal(0, calls);
         var configured = new DescriptionAgentOptions { Enabled = true, Executable = Environment.ProcessPath!, Sources = new(Text: true) };
-        await File.WriteAllTextAsync(path, Json(configured));
+        new AppStorageDescriptionSettingsStore(storage.Collection).Save(configured);
+        var original = storage.Collection.Get(AppStorageDescriptionSettingsStore.DocumentId);
         await Assert.ThrowsAsync<DescriptionAgentException>(() => plugin.GenerateAsync(Context(), default));
         Assert.Equal(1, calls);
+        Assert.Same(original, storage.Collection.Get(AppStorageDescriptionSettingsStore.DocumentId));
     }
 
     [Fact]
@@ -349,7 +352,7 @@ public sealed class AcpDescriptionTests
         using var workspace = new TestWorkspace();
         var directory = new DirectoryInfo(workspace.Root);
         var configurationPath = Path.Combine(directory.FullName, "settings.json");
-        var plugin = new AiDescriptionPlugin(configurationPath, (_, _, _) =>
+        var plugin = AcpPluginFixture.Create(configurationPath, (_, _, _) =>
             throw new InvalidOperationException("Options must never launch the agent."));
         Assert.DoesNotContain(typeof(AiDescriptionPlugin).GetInterfaces(), type => type == typeof(IMenuPluginCapability));
         Assert.NotNull(plugin.GetAgentSettings().RegistryStatus);
@@ -417,7 +420,7 @@ public sealed class AcpDescriptionTests
     }
 
     [Fact]
-    public async Task SettingsRepairsPreserveLaunchArgumentsAndPrivateConfiguration()
+    public async Task SettingsRepairsPreserveLaunchArgumentsAndLegacyConfiguration()
     {
         using var workspace = new TestWorkspace();
         var directory = new DirectoryInfo(workspace.Root);
@@ -435,14 +438,17 @@ public sealed class AcpDescriptionTests
             version = "1.0.0",
             agents = new[] { new { id = "agent", name = "Agent", version = "1", distribution = new { binary = targets } } }
         }));
-        var plugin = new AiDescriptionPlugin(configuration, (_, _, _) =>
+        var plugin = AcpPluginFixture.Create(configuration, (_, _, _) =>
             throw new InvalidOperationException("Discovery must not launch processes."));
         var detected = plugin.GetAgentSettings().Agents.First(agent => agent.Name == "Agent");
         Assert.Equal(arguments, detected.Arguments);
         plugin.SaveAgentSettings(detected);
         Assert.Equal(arguments, plugin.GetAgentSettings().SelectedAgent!.Arguments);
 
-        File.WriteAllText(configuration, Json(new { Executable = executable, Arguments = (string[]?)null }));
+        var legacy = Json(new { Executable = executable, Arguments = (string[]?)null });
+        File.WriteAllText(configuration, legacy);
+        plugin = AcpPluginFixture.Create(configuration, (_, _, _) =>
+            throw new InvalidOperationException("Discovery must not launch processes."));
         var settings = plugin.GetAgentSettings();
         Assert.Empty(settings.SelectedAgent!.Arguments);
         var page = await OpenAgentsPageAsync(plugin);
@@ -451,8 +457,7 @@ public sealed class AcpDescriptionTests
         Assert.Null(page.AcpRegistryStatus);
         plugin.SaveAgentSettings(settings.SelectedAgent);
         Assert.Empty(plugin.GetAgentSettings().SelectedAgent!.Arguments);
-        if (!OperatingSystem.IsWindows())
-            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(configuration));
+        Assert.Equal(legacy, File.ReadAllText(configuration));
         Assert.Empty(Directory.GetFiles(directory.FullName, "*.tmp"));
 
         File.Delete(executable);
@@ -480,18 +485,18 @@ public sealed class AcpDescriptionTests
         var executable = Path.Combine(directory.FullName, OperatingSystem.IsWindows() ? "agent.exe" : "agent");
         File.WriteAllText(executable, "");
         if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(executable, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        File.WriteAllText(configuration, Json(new { Enabled = enabled, Executable = executable }));
         var calls = 0;
-        var plugin = new AiDescriptionPlugin(configuration, (_, _, _) =>
+        var plugin = AcpPluginFixture.Create(configuration, (_, _, _) =>
         {
             calls++;
             return Task.FromResult(new GeneratedDescription("description", "agent", null, "1", "1", "English", "test", "unknown", DateTimeOffset.UtcNow));
         });
-        File.WriteAllText(configuration, Json(new { Enabled = enabled, Executable = executable }));
         Assert.Equal(enabled, plugin.GetPlan().IsEnabled);
         var selected = plugin.GetAgentSettings().SelectedAgent!;
         plugin.SaveAgentSettings(selected);
         plugin.SaveAgentSettings(selected with { Arguments = ["--acp"] });
-        Assert.Equal(enabled, JsonSerializer.Deserialize<DescriptionAgentOptions>(File.ReadAllText(configuration))!.Enabled);
+        Assert.Equal(["--acp"], plugin.GetAgentSettings().SelectedAgent!.Arguments);
         Assert.Equal(enabled, plugin.GetPlan().IsEnabled);
         if (enabled)
             await plugin.GenerateAsync(Context(), default);
@@ -535,7 +540,7 @@ public sealed class AcpDescriptionTests
         }));
         await WriteRegistryAsync("1.0.0");
         var settingsPath = Path.Combine(directory.FullName, "settings.json");
-        var plugin = new AiDescriptionPlugin(settingsPath, (_, _, _) =>
+        var plugin = AcpPluginFixture.Create(settingsPath, (_, _, _) =>
             throw new InvalidOperationException("Options must never launch the agent."), client);
         var page = await OpenAgentsPageAsync(plugin);
         var agent = Assert.Single(page.AvailableAcpAgents);
@@ -626,19 +631,24 @@ public sealed class AcpDescriptionTests
         var executable = Path.Combine(directory.FullName, OperatingSystem.IsWindows() ? "agent.exe" : "agent");
         File.WriteAllText(executable, "");
         if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(executable, UnixFileMode.UserRead | UnixFileMode.UserExecute);
-        var plugin = new AiDescriptionPlugin(configuration, (_, _, _) =>
-            throw new InvalidOperationException("Saving must not launch an agent."));
+        var storage = new FakeSettingsStorage();
+        var plugin = AcpPluginFixture.Create(configuration, (_, _, _) =>
+            throw new InvalidOperationException("Saving must not launch an agent."), settingsStorage: storage);
         var choice = new AcpAgentChoice("Agent", executable, []);
         if (existing) plugin.SaveAgentSettings(choice);
-        var original = existing ? File.ReadAllBytes(configuration) : null;
+
+        string? ReadStoredSettings() =>
+            storage.Collection.Get(AppStorageDescriptionSettingsStore.DocumentId)?
+                .Fields[AppStorageDescriptionSettingsStore.JsonField] as string;
+
+        var original = ReadStoredSettings();
+        Assert.Equal(existing, original is not null);
         foreach (var argument in new[] { new string('a', 70000), new string('漢', 12000) })
         {
             var exception = Assert.Throws<DescriptionAgentException>(() =>
                 plugin.SaveAgentSettings(choice with { Arguments = [argument] }));
             Assert.Contains("64 KiB", exception.Message);
-            Assert.Equal(existing, File.Exists(configuration));
-            if (existing) Assert.Equal(original, File.ReadAllBytes(configuration));
-            Assert.Empty(Directory.GetFiles(directory.FullName, "*.tmp"));
+            Assert.Equal(original, ReadStoredSettings());
         }
 
         var overhead = JsonSerializer.SerializeToUtf8Bytes(
@@ -646,13 +656,13 @@ public sealed class AcpDescriptionTests
             new JsonSerializerOptions { WriteIndented = true }).Length;
         var largestArgument = new string('a', 65536 - overhead);
         plugin.SaveAgentSettings(choice with { Arguments = [largestArgument] });
-        Assert.Equal(65536, new FileInfo(configuration).Length);
+        Assert.Equal(65536, System.Text.Encoding.UTF8.GetByteCount(ReadStoredSettings()!));
         Assert.Equal(largestArgument, Assert.Single(plugin.GetAgentSettings().SelectedAgent!.Arguments));
-        var atLimit = File.ReadAllBytes(configuration);
+        var atLimit = ReadStoredSettings();
         Assert.Throws<DescriptionAgentException>(() =>
             plugin.SaveAgentSettings(choice with { Arguments = [largestArgument + "a"] }));
-        Assert.Equal(atLimit, File.ReadAllBytes(configuration));
-        Assert.Empty(Directory.GetFiles(directory.FullName, "*.tmp"));
+        Assert.Equal(atLimit, ReadStoredSettings());
+        Assert.False(File.Exists(configuration));
     }
 
     private sealed class AgentArchiveHandler(byte[] content) : HttpMessageHandler

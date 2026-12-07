@@ -14,9 +14,6 @@ namespace SkyCD.Plugin.Ai.Description;
 
 public sealed partial class AiDescriptionPlugin
 {
-    private static readonly HttpClient RegistryDownloads = new() { Timeout = TimeSpan.FromSeconds(20) };
-    private readonly HttpClient registryClient;
-
     public async Task RefreshRegistryAsync(CancellationToken cancellationToken)
     {
         var directory = dataDirectory;
@@ -29,8 +26,10 @@ public sealed partial class AiDescriptionPlugin
             try
             {
                 Directory.CreateDirectory(downloadFolder);
-                using var response = await registryClient.GetAsync(AcpAgentRegistry.OfficialIndexUrl,
-                    HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+                using var headersDeadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                headersDeadline.CancelAfter(TimeSpan.FromSeconds(20));
+                using var response = await httpClient.GetAsync(AcpAgentRegistry.OfficialIndexUrl,
+                    HttpCompletionOption.ResponseHeadersRead, headersDeadline.Token);
                 response.EnsureSuccessStatusCode();
                 using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 deadline.CancelAfter(TimeSpan.FromSeconds(20));

@@ -22,8 +22,6 @@ namespace SkyCD.Plugin.Ai.Description;
 public sealed partial class AiDescriptionPlugin
 {
     private const long MaxAgentBytes = 1024L * 1024 * 1024;
-    private static readonly HttpClient AgentDownloads = new();
-    private readonly HttpClient agentDownloadClient;
     private static readonly Regex NpmSpec = new(@"\A(?<name>(?:@[a-z0-9_.-]+/)?[a-z0-9][a-z0-9_.-]*)@[0-9][a-zA-Z0-9.+-]*\z");
     private static readonly Regex UvSpec = new(@"\A(?<name>[a-zA-Z0-9][a-zA-Z0-9_.-]*)(?:==|@)(?<version>[0-9][a-zA-Z0-9.+-]*)\z");
 
@@ -284,7 +282,7 @@ public sealed partial class AiDescriptionPlugin
         var archive = Path.Combine(directory, ".download");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromMinutes(5));
-        using (var response = await agentDownloadClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, timeout.Token))
+        using (var response = await httpClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, timeout.Token))
         {
             response.EnsureSuccessStatusCode();
             await using var source = await response.Content.ReadAsStreamAsync(timeout.Token);

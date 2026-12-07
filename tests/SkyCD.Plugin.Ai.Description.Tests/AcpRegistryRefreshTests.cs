@@ -76,9 +76,9 @@ public sealed class AcpRegistryRefreshTests : IDisposable
     public async Task RefreshRegistry_FailedDownloadPropagatesAndCleansTheTempFolder()
     {
         var leftoversBefore = TempDownloadFolders();
-        var plugin = new AiDescriptionPlugin(ConfigurationPath(), (_, _, _) =>
+        var plugin = AcpPluginFixture.Create(ConfigurationPath(), (_, _, _) =>
             Task.FromResult(new GeneratedDescription("x", "x", null, "1.0", "1", "en", "test", "unknown", DateTimeOffset.UtcNow)),
-            registryClient: new HttpClient(new StatusHandler(HttpStatusCode.ServiceUnavailable)));
+            httpClient: new HttpClient(new StatusHandler(HttpStatusCode.ServiceUnavailable)));
 
         await Assert.ThrowsAsync<HttpRequestException>(() => plugin.RefreshRegistryAsync(CancellationToken.None));
 
@@ -89,9 +89,9 @@ public sealed class AcpRegistryRefreshTests : IDisposable
     public async Task RefreshRegistry_TempWriteFailureNamesTheDownloadDirectory()
     {
         var leftoversBefore = TempDownloadFolders();
-        var plugin = new AiDescriptionPlugin(ConfigurationPath(), (_, _, _) =>
+        var plugin = AcpPluginFixture.Create(ConfigurationPath(), (_, _, _) =>
             Task.FromResult(new GeneratedDescription("x", "x", null, "1.0", "1", "en", "test", "unknown", DateTimeOffset.UtcNow)),
-            registryClient: new HttpClient(new FailingReadHandler()));
+            httpClient: new HttpClient(new FailingReadHandler()));
 
         var exception = await Assert.ThrowsAsync<AcpRegistryException>(
             () => plugin.RefreshRegistryAsync(CancellationToken.None));
@@ -116,9 +116,9 @@ public sealed class AcpRegistryRefreshTests : IDisposable
     }
 
     private AiDescriptionPlugin RefreshPlugin(string registryJson) =>
-        new(ConfigurationPath(), (_, _, _) =>
+        AcpPluginFixture.Create(ConfigurationPath(), (_, _, _) =>
             Task.FromResult(new GeneratedDescription("x", "x", null, "1.0", "1", "en", "test", "unknown", DateTimeOffset.UtcNow)),
-            registryClient: new HttpClient(new RegistryHandler(registryJson)));
+            httpClient: new HttpClient(new RegistryHandler(registryJson)));
 
     private string ConfigurationPath() => Path.Combine(workspace.Root, "config", "ai-descriptions.json");
 

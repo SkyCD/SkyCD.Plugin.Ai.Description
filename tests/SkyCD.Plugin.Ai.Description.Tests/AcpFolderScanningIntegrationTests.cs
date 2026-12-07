@@ -58,7 +58,7 @@ public sealed class AcpFolderScanningIntegrationTests : IDisposable
             Executable = Environment.ProcessPath!
         }));
         var contexts = new ConcurrentBag<DescriptionContext>();
-        var capability = new AiDescriptionPlugin(config, (_, context, _) =>
+        var capability = AcpPluginFixture.Create(config, (_, context, _) =>
         {
             contexts.Add(context);
             if (context.OriginalFile?.Name == "second.txt")
