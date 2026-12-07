@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 var scenario = args.FirstOrDefault() ?? "normal";
+if (args.Length > 1) File.WriteAllText(args[1], Directory.GetCurrentDirectory());
 while (await Console.In.ReadLineAsync() is { } line)
 {
     using var document = JsonDocument.Parse(line);
