@@ -189,8 +189,15 @@ public sealed class AcpDescriptionTests
     {
         var executable = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "FakeAgent/",
             OperatingSystem.IsWindows() ? "SkyCD.Acp.FakeAgent.exe" : "SkyCD.Acp.FakeAgent"));
-        var options = Options with { Executable = executable, Arguments = [scenario], Model = scenario == "normal" ? "fake-model" : null, TimeoutSeconds = scenario == "hang" ? 1 : 10 };
-        var before = Directory.GetDirectories(Path.GetTempPath(), "skycd-description-*").ToHashSet();
+        using var workspace = new TestWorkspace();
+        var workingDirectoryRecord = Path.Combine(workspace.Root, "agent-working-directory.txt");
+        var options = Options with
+        {
+            Executable = executable,
+            Arguments = [scenario, workingDirectoryRecord],
+            Model = scenario == "normal" ? "fake-model" : null,
+            TimeoutSeconds = scenario == "hang" ? 1 : 10
+        };
         var generation = new AcpDescriptionService().GenerateAsync(options, Context(new DescriptionContextPart("content-text", "text/plain", "Seeded text")), default);
         if (scenario == "normal")
         {
@@ -202,7 +209,9 @@ public sealed class AcpDescriptionTests
             Assert.StartsWith(options.PromptVersion + ":", result.PromptVersion);
         }
         else await Assert.ThrowsAsync<DescriptionAgentException>(() => generation);
-        Assert.DoesNotContain(Directory.GetDirectories(Path.GetTempPath(), "skycd-description-*"), path => !before.Contains(path));
+        var workingDirectory = await File.ReadAllTextAsync(workingDirectoryRecord);
+        Assert.StartsWith("skycd-description-", Path.GetFileName(workingDirectory), StringComparison.Ordinal);
+        Assert.False(Directory.Exists(workingDirectory), $"ACP session directory still exists: {workingDirectory}");
     }
 
     [Fact]
