@@ -44,7 +44,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
         settingsStorage ?? throw new ArgumentNullException(nameof(settingsStorage)))
     { }
 
-    public AiDescriptionPlugin(string configurationPath,
+    internal AiDescriptionPlugin(string configurationPath,
         Func<DescriptionAgentOptions, DescriptionContext, CancellationToken, Task<GeneratedDescription>>? generate,
         HttpClient? agentDownloadClient = null,
         HttpClient? registryClient = null,
