@@ -15,9 +15,9 @@ namespace SkyCD.Plugin.Ai.Description.Sources;
 /// <summary>Runs ACP agent requests; the process and its protocol session live only for one request.</summary>
 public sealed class AcpDescriptionService
 {
-    private readonly IPluginLogger? logger;
+    private readonly ILogger? logger;
 
-    public AcpDescriptionService(IPluginLogger? logger = null)
+    public AcpDescriptionService(ILogger? logger = null)
     {
         this.logger = logger;
     }

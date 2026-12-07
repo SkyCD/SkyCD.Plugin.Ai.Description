@@ -21,9 +21,9 @@
       },
       "SkyCD.SDK": {
         "type": "Direct",
-        "requested": "[3.0.0-alpha.31, 3.0.0-alpha.31]",
-        "resolved": "3.0.0-alpha.31",
-        "contentHash": "E8PONhwiKtTBalo7O6kg/UJNxx0WDMgfmCNTllRxvuQZueuXshtBonDtb2KffiAH2qPOZIl7RLRh2ccPEhuY2Q=="
+        "requested": "[3.0.0-alpha.32, 3.0.0-alpha.32]",
+        "resolved": "3.0.0-alpha.32",
+        "contentHash": "FFhla5wPSmgjszVdpTv4MnimbfwcDeUeTjEqBSElExx2bpHIx+zSYELx8//XC03uMHTtyUBKvqvkqdIJH2plKw=="
       },
       "Avalonia.BuildServices": {
         "type": "Transitive",
@@ -39,6 +39,28 @@
         "type": "Transitive",
         "resolved": "3.0.10",
         "contentHash": "yZIhtw8sYuvsONzQbZxWpR60tMWYHXoo0DL6nyOqSFiU5POjBTSEyWFpTQtJEZuy+oqiYTXKXY/Mjx7KnqIQFw=="
+      },
+      "I18Next.Net": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "ZRVBC8Wq9do1EmUnnyWZAj9tTWlzKrhfC8CbyERNja54kNasG5aKCr4wJezDpGFUCcH5f0mug9bBJQSRKaM8Kg==",
+        "dependencies": {
+          "I18Next.Net.Abstractions": "2.0.0"
+        }
+      },
+      "I18Next.Net.Abstractions": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "U+ne64FqVdwVIK/NzpvR+PH0+s3uwxg2pIEAP29oiUvkON8pdRkXXz4WQBiBdaGXYQy11ZreJBF7HoopS8exLA=="
+      },
+      "I18Next.Net.Yaml": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "u8rdVlFRYujQhIMz/wNBWOBdmw2TfR4De6tSg9/H79JD08KdL65Ctdx+toaOv+VJ8JyieW87O7TfLTeebg1yDQ==",
+        "dependencies": {
+          "I18Next.Net": "2.0.0",
+          "YamlDotNet": "18.1.0"
+        }
       },
       "IconPacks.Avalonia": {
         "type": "Transitive",
@@ -515,11 +537,13 @@
         "type": "Project",
         "dependencies": {
           "Avalonia": "[12.1.6, )",
+          "I18Next.Net": "[2.0.0, )",
+          "I18Next.Net.Yaml": "[2.0.0, )",
           "IconPacks.Avalonia": "[2.0.0, )",
           "IconPacks.Avalonia.Lucide": "[2.0.0, )",
           "SkyCD.Formatting": "[1.0.0, )",
           "SkyCD.Resource.Icons.Lobe": "[6.21.0, )",
-          "SkyCD.SDK": "[3.0.0-alpha.22, 3.0.0-alpha.22]",
+          "SkyCD.SDK": "[3.0.0-alpha.32, 3.0.0-alpha.32]",
           "SmartFormat": "[3.6.2, )",
           "YamlDotNet": "[18.1.0, )"
         }
