@@ -27,7 +27,8 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
     public static readonly string PluginVersion = typeof(AiDescriptionPlugin).Assembly
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+', 2)[0];
     private readonly string dataDirectory;
-    private readonly IDescriptionSettingsStore fileStore;
+    private static readonly HttpClient SharedHttpClient = new();
+    private readonly HttpClient httpClient;
     private readonly object settingsLock = new();
     private readonly SemaphoreSlim installGate = new(1, 1);
     private readonly IDescriptionSettingsStore settingsStore;
@@ -39,44 +40,38 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
 
     public string ImplementationName => "ACP agent";
 
-    public AiDescriptionPlugin(IPluginSettingsStorage settingsStorage) : this(Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData),
-        "SkyCD", "ai-descriptions.json"), null, settingsStorage:
-        settingsStorage ?? throw new ArgumentNullException(nameof(settingsStorage)))
-    { }
+    public AiDescriptionPlugin(IPluginSettingsStorage settingsStorage) : this(
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SkyCD", "ai-descriptions.json"),
+        null, SharedHttpClient, settingsStorage)
+    {
+    }
 
-    public AiDescriptionPlugin(string configurationPath,
+    internal AiDescriptionPlugin(string configurationPath,
         Func<DescriptionAgentOptions, DescriptionContext, CancellationToken, Task<GeneratedDescription>>? generate,
-        HttpClient? agentDownloadClient = null,
-        HttpClient? registryClient = null,
-        IPluginSettingsStorage? settingsStorage = null)
+        HttpClient httpClient,
+        IPluginSettingsStorage settingsStorage)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(configurationPath);
+        ArgumentNullException.ThrowIfNull(httpClient);
+        ArgumentNullException.ThrowIfNull(settingsStorage);
+
         dataDirectory = Path.GetDirectoryName(Path.GetFullPath(configurationPath))!;
-        fileStore = new FileDescriptionSettingsStore(configurationPath);
-        if (settingsStorage is null)
-        {
-            settingsStore = fileStore;
-        }
-        else
-        {
-            var appStore = new AppStorageDescriptionSettingsStore(settingsStorage.OpenCollection(SettingsCollectionName));
-            TryMigrateLegacySettings(appStore);
-            settingsStore = appStore;
-        }
+        var appStore = new AppStorageDescriptionSettingsStore(settingsStorage.OpenCollection(SettingsCollectionName));
+        TryMigrateLegacySettings(configurationPath, appStore);
+        settingsStore = appStore;
         this.generate = generate;
+        this.httpClient = httpClient;
         service = new AcpDescriptionService(logger);
-        this.agentDownloadClient = agentDownloadClient ?? AgentDownloads;
-        this.registryClient = registryClient ?? RegistryDownloads;
     }
 
     public void InitializeLogger(IPluginLogger hostLogger) => logger.Initialize(hostLogger);
 
-    private void TryMigrateLegacySettings(AppStorageDescriptionSettingsStore appStore)
+    private static void TryMigrateLegacySettings(string configurationPath, AppStorageDescriptionSettingsStore appStore)
     {
         try
         {
             if (appStore.HasSettings()) return;
-            if (fileStore.Load() is { } legacy) appStore.Save(legacy);
+            if (new FileDescriptionSettingsStore(configurationPath).Load() is { } legacy) appStore.Save(legacy);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
             or DescriptionAgentException or JsonException)

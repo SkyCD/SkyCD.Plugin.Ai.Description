@@ -1,13 +1,10 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.SDK.Capabilities.Storage;
-using SkyCD.Plugin.Ai.Description;
 using SkyCD.Plugin.Ai.Description.Exceptions;
 using SkyCD.Plugin.Ai.Description.Models;
 using SkyCD.TestSupport;
@@ -27,7 +24,7 @@ public sealed class AcpSettingsStorageTests : IDisposable
 
     private string SettingsFile => Path.Combine(workspace.Root, "config", "ai-descriptions.json");
 
-    private AiDescriptionPlugin CreatePlugin(IPluginSettingsStorage? storage = null) => new(SettingsFile, (_, _, _) =>
+    private AiDescriptionPlugin CreatePlugin(IPluginSettingsStorage storage) => AcpPluginFixture.Create(SettingsFile, (_, _, _) =>
         throw new InvalidOperationException("storage tests never launch an agent"), settingsStorage: storage);
 
     private static string Executable() => Environment.ProcessPath!;
@@ -113,6 +110,7 @@ public sealed class AcpSettingsStorageTests : IDisposable
     public void AppStorage_ConcurrentSavesAreSerializedAndLeaveAReadableRecord()
     {
         var storage = new FakeSettingsStorage();
+        storage.Collection.OnUpsert = () => Thread.Sleep(15);
         var plugin = CreatePlugin(storage);
         var executable = Executable();
 
@@ -126,76 +124,15 @@ public sealed class AcpSettingsStorageTests : IDisposable
     }
 
     [Fact]
-    public void FileFallbackWritesSettingsAtomicallyWithoutALockFile()
+    public void SavingNeverCreatesALegacySettingsFile()
     {
-        var plugin = CreatePlugin();
+        var storage = new FakeSettingsStorage();
+        var plugin = CreatePlugin(storage);
 
         plugin.SaveAgentSettings(new AcpAgentChoice("Agent", Executable(), ["--acp"]), activate: true);
 
-        Assert.True(File.Exists(SettingsFile));
-        Assert.Equal(SettingsFile, Assert.Single(Directory.GetFiles(Path.GetDirectoryName(SettingsFile)!)));
-        Assert.True(plugin.GetPlan().IsEnabled);
-    }
-
-    private sealed class FakeSettingsStorage : IPluginSettingsStorage
-    {
-        public List<string> OpenedCollections { get; } = [];
-        public FakeCollection Collection { get; } = new("acp-description-settings");
-
-        public IPluginCollection OpenCollection(string name)
-        {
-            OpenedCollections.Add(name);
-            return Collection;
-        }
-    }
-
-    private sealed class FakeCollection(string name) : IPluginCollection
-    {
-        private readonly Dictionary<string, PluginDocumentRecord> records = new(StringComparer.Ordinal);
-        private readonly object gate = new();
-        private int activeUpserts;
-        private int maxConcurrentUpserts;
-
-        public string Name { get; } = name;
-        public Func<string, PluginDocumentRecord?>? OnGet { get; set; }
-        public Action? OnUpsert { get; set; }
-        public int MaxConcurrentUpserts => Volatile.Read(ref maxConcurrentUpserts);
-
-        public PluginDocumentRecord? Get(string id)
-        {
-            if (OnGet is not null) return OnGet(id);
-            lock (gate) return records.TryGetValue(id, out var record) ? record : null;
-        }
-
-        public IReadOnlyList<PluginDocumentRecord> GetAll()
-        {
-            lock (gate) return records.Values.ToArray();
-        }
-
-        public void Upsert(string id, IReadOnlyDictionary<string, object?> fields)
-        {
-            var active = Interlocked.Increment(ref activeUpserts);
-            int observed;
-            while (active > (observed = Volatile.Read(ref maxConcurrentUpserts)) &&
-                   Interlocked.CompareExchange(ref maxConcurrentUpserts, active, observed) != observed)
-            {
-            }
-
-            try
-            {
-                OnUpsert?.Invoke();
-                Thread.Sleep(15);
-                lock (gate) records[id] = new PluginDocumentRecord(id, fields);
-            }
-            finally
-            {
-                Interlocked.Decrement(ref activeUpserts);
-            }
-        }
-
-        public void Delete(string id)
-        {
-            lock (gate) records.Remove(id);
-        }
+        Assert.False(File.Exists(SettingsFile));
+        Assert.False(Directory.Exists(Path.GetDirectoryName(SettingsFile)));
+        Assert.True(CreatePlugin(storage).GetPlan().IsEnabled);
     }
 }

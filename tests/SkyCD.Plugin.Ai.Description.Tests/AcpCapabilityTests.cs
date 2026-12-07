@@ -7,6 +7,26 @@ namespace SkyCD.Plugin.Ai.Description.Tests;
 public sealed class AcpCapabilityTests
 {
     [Fact]
+    public void ConstructorRequiresHttpClientAndSettingsStorage()
+    {
+        using var httpClient = new System.Net.Http.HttpClient();
+        var storage = new FakeSettingsStorage();
+
+        Assert.Throws<System.ArgumentNullException>("httpClient",
+            () => new AiDescriptionPlugin("ai-descriptions.json", null, null!, storage));
+        Assert.Throws<System.ArgumentNullException>("settingsStorage",
+            () => new AiDescriptionPlugin("ai-descriptions.json", null, httpClient, null!));
+    }
+
+    [Fact]
+    public void DiscoverySeesOnePublicConstructor()
+    {
+        var constructor = Assert.Single(typeof(AiDescriptionPlugin).GetConstructors());
+        var parameter = Assert.Single(constructor.GetParameters());
+        Assert.Equal(typeof(SkyCD.SDK.Capabilities.Storage.IPluginSettingsStorage), parameter.ParameterType);
+    }
+
+    [Fact]
     public void ConfigurationPluginDoesNotContributeMenuItems()
     {
         Assert.False(typeof(IMenuPluginCapability).IsAssignableFrom(typeof(AiDescriptionPlugin)));
@@ -15,7 +35,7 @@ public sealed class AcpCapabilityTests
     [Fact]
     public void ConfigurationPageJoinsTheArtificialIntelligenceGroup()
     {
-        var descriptor = Assert.Single(new AiDescriptionPlugin("ai-descriptions.json", null).Configurations);
+        var descriptor = Assert.Single(AcpPluginFixture.Create("ai-descriptions.json", null).Configurations);
 
         Assert.Equal(LocalizationService.Current.Get(UiKeys.AiGroup), descriptor.Group);
     }

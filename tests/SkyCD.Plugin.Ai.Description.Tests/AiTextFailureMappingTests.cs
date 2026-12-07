@@ -38,7 +38,7 @@ public sealed class AiTextFailureMappingTests
     public async Task StaleTargetReportsUnavailable()
     {
         using var workspace = new TestWorkspace();
-        var plugin = new AiDescriptionPlugin(workspace.CreateFile("ai-descriptions.json",
+        var plugin = AcpPluginFixture.Create(workspace.CreateFile("ai-descriptions.json",
             JsonSerializer.Serialize(new DescriptionAgentOptions
             {
                 Enabled = true,

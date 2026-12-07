@@ -35,7 +35,7 @@ public sealed class AcpConfigurationMatrixTests
                 Images: (sources & 2) != 0, Audio: (sources & 4) != 0)
         };
         var path = workspace.CreateFile("ai-descriptions.json", JsonSerializer.Serialize(options));
-        var plugin = new AiDescriptionPlugin(path, (_, _, _) => throw new InvalidOperationException());
+        var plugin = AcpPluginFixture.Create(path, (_, _, _) => throw new InvalidOperationException());
 
         var plan = plugin.GetPlan();
 
