@@ -34,21 +34,7 @@ public sealed class AcpDescriptionServiceTests
             message => message.StartsWith("The ACP agent request failed", StringComparison.Ordinal));
     }
 
-    [Fact]
-    public void ForwardingLoggerDefersToTheHostLoggerArrivingLater()
-    {
-        var forwarding = new ForwardingPluginLogger();
-        Assert.False(forwarding.IsEnabled(PluginLogLevel.Debug));
-
-        var host = new RecordingLogger();
-        forwarding.Initialize(host);
-        forwarding.Log(PluginLogLevel.Debug, "forwarded");
-
-        Assert.True(forwarding.IsEnabled(PluginLogLevel.Debug));
-        Assert.Equal(["forwarded"], host.Messages);
-    }
-
-    private sealed class RecordingLogger : IPluginLogger
+    private sealed class RecordingLogger : ILogger
     {
         public List<string> Messages { get; } = [];
 

@@ -20,7 +20,7 @@ using SkyCD.Plugin.Ai.Description.Sources;
 namespace SkyCD.Plugin.Ai.Description;
 
 public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapability, IDescriptionGenerationPlanner,
-    IPluginConfigurationCapability, IAiTextGenerationCapability, IAiGenerationCapability, IPluginLoggerConsumer
+    IPluginConfigurationCapability, IAiTextGenerationCapability, IAiGenerationCapability
 {
     private const string SettingsCollectionName = "acp-description-settings";
 
@@ -33,23 +33,22 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
     private readonly SemaphoreSlim installGate = new(1, 1);
     private readonly IDescriptionSettingsStore settingsStore;
     private readonly Func<DescriptionAgentOptions, DescriptionContext, CancellationToken, Task<GeneratedDescription>>? generate;
-    private readonly ForwardingPluginLogger logger = new();
     private readonly AcpDescriptionService service;
 
     public string ImplementationId => "acp";
 
     public string ImplementationName => "ACP agent";
 
-    public AiDescriptionPlugin(IPluginSettingsStorage settingsStorage) : this(
+    public AiDescriptionPlugin(IPluginSettingsStorage settingsStorage, ILogger logger) : this(
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SkyCD", "ai-descriptions.json"),
-        null, SharedHttpClient, settingsStorage)
+        null, SharedHttpClient, settingsStorage, logger)
     {
     }
 
     internal AiDescriptionPlugin(string configurationPath,
         Func<DescriptionAgentOptions, DescriptionContext, CancellationToken, Task<GeneratedDescription>>? generate,
         HttpClient httpClient,
-        IPluginSettingsStorage settingsStorage)
+        IPluginSettingsStorage settingsStorage, ILogger? logger = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(configurationPath);
         ArgumentNullException.ThrowIfNull(httpClient);
@@ -63,8 +62,6 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
         this.httpClient = httpClient;
         service = new AcpDescriptionService(logger);
     }
-
-    public void InitializeLogger(IPluginLogger hostLogger) => logger.Initialize(hostLogger);
 
     private static void TryMigrateLegacySettings(string configurationPath, AppStorageDescriptionSettingsStore appStore)
     {
