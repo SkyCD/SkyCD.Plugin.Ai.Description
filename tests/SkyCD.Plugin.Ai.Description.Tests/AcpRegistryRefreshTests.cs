@@ -6,6 +6,7 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.Plugin.Ai.Description;
 using SkyCD.Plugin.Ai.Description.Exceptions;
 using SkyCD.Plugin.Ai.Description.Sources;
@@ -40,6 +41,7 @@ public sealed class AcpRegistryRefreshTests : IDisposable
         var cachePath = Path.Combine(configurationDirectory, AcpAgentRegistry.FileName);
         Assert.True(File.Exists(cachePath));
         Assert.Equal("demo", Assert.Single(AcpAgentRegistry.Load(cachePath).Agents).Id);
+        Assert.Single(Directory.GetFiles(Path.Combine(configurationDirectory, "acp-icons"), "*.svg"));
         Assert.Empty(Directory.GetFiles(configurationDirectory, "*.tmp"));
         Assert.Equal(leftoversBefore, TempDownloadFolders());
     }
@@ -78,7 +80,7 @@ public sealed class AcpRegistryRefreshTests : IDisposable
         var leftoversBefore = TempDownloadFolders();
         var plugin = AcpPluginFixture.Create(ConfigurationPath(), (_, _, _) =>
             Task.FromResult(new GeneratedDescription("x", "x", null, "1.0", "1", "en", "test", "unknown", DateTimeOffset.UtcNow)),
-            httpClient: new HttpClient(new StatusHandler(HttpStatusCode.ServiceUnavailable)));
+            httpClient: new StatusHandler(HttpStatusCode.ServiceUnavailable));
 
         await Assert.ThrowsAsync<HttpRequestException>(() => plugin.RefreshRegistryAsync(CancellationToken.None));
 
@@ -91,7 +93,7 @@ public sealed class AcpRegistryRefreshTests : IDisposable
         var leftoversBefore = TempDownloadFolders();
         var plugin = AcpPluginFixture.Create(ConfigurationPath(), (_, _, _) =>
             Task.FromResult(new GeneratedDescription("x", "x", null, "1.0", "1", "en", "test", "unknown", DateTimeOffset.UtcNow)),
-            httpClient: new HttpClient(new FailingReadHandler()));
+            httpClient: new FailingReadHandler());
 
         var exception = await Assert.ThrowsAsync<AcpRegistryException>(
             () => plugin.RefreshRegistryAsync(CancellationToken.None));
@@ -118,17 +120,20 @@ public sealed class AcpRegistryRefreshTests : IDisposable
     private AiDescriptionPlugin RefreshPlugin(string registryJson) =>
         AcpPluginFixture.Create(ConfigurationPath(), (_, _, _) =>
             Task.FromResult(new GeneratedDescription("x", "x", null, "1.0", "1", "en", "test", "unknown", DateTimeOffset.UtcNow)),
-            httpClient: new HttpClient(new RegistryHandler(registryJson)));
+            httpClient: new RegistryHandler(registryJson));
 
     private string ConfigurationPath() => Path.Combine(workspace.Root, "config", "ai-descriptions.json");
 
     private static int TempDownloadFolders() =>
         Directory.GetDirectories(Path.GetTempPath(), "skycd-acp-registry-*").Length;
 
-    private sealed class RegistryHandler(string payload) : HttpMessageHandler
+    private sealed class RegistryHandler(string payload) : IHttpClient
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken,
+            TimeSpan minimumRequestInterval = default)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            Assert.Equal(HttpMethod.Get, request.Method);
             if (request.RequestUri?.AbsolutePath.EndsWith("/registry.json", StringComparison.Ordinal) == true)
             {
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
@@ -137,20 +142,25 @@ public sealed class AcpRegistryRefreshTests : IDisposable
                 });
             }
 
-            // Icon and asset fetches miss on purpose: an unavailable icon must not fail the refresh.
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+            Assert.Equal(new Uri("https://cdn.agentclientprotocol.com/registry/v1/demo.svg"), request.RequestUri);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("<svg/>")
+            });
         }
     }
 
-    private sealed class StatusHandler(HttpStatusCode status) : HttpMessageHandler
+    private sealed class StatusHandler(HttpStatusCode status) : IHttpClient
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+        public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken,
+            TimeSpan minimumRequestInterval = default) =>
             Task.FromResult(new HttpResponseMessage(status));
     }
 
-    private sealed class FailingReadHandler : HttpMessageHandler
+    private sealed class FailingReadHandler : IHttpClient
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+        public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken,
+            TimeSpan minimumRequestInterval = default) =>
             Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new FailingContent()

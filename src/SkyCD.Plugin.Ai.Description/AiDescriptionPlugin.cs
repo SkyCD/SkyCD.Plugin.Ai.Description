@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Net.Http;
 using System.Reflection;
 using System.Text.Json;
 using System.Threading;
@@ -12,6 +11,7 @@ using SkyCD.SDK.Capabilities.Ai;
 using SkyCD.SDK.Capabilities.AiText;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.SDK.Capabilities.Logging;
+using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Capabilities.Storage;
 using SkyCD.Plugin.Ai.Description.Exceptions;
 using SkyCD.Plugin.Ai.Description.Models;
@@ -27,8 +27,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
     public static readonly string PluginVersion = typeof(AiDescriptionPlugin).Assembly
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+', 2)[0];
     private readonly string dataDirectory;
-    private static readonly HttpClient SharedHttpClient = new();
-    private readonly HttpClient httpClient;
+    private readonly IHttpClient httpClient;
     private readonly object settingsLock = new();
     private readonly SemaphoreSlim installGate = new(1, 1);
     private readonly IDescriptionSettingsStore settingsStore;
@@ -39,15 +38,15 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
 
     public string ImplementationName => "ACP agent";
 
-    public AiDescriptionPlugin(IPluginSettingsStorage settingsStorage, ILogger logger) : this(
+    public AiDescriptionPlugin(IPluginSettingsStorage settingsStorage, ILogger logger, IHttpClient httpClient) : this(
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SkyCD", "ai-descriptions.json"),
-        null, SharedHttpClient, settingsStorage, logger)
+        null, httpClient, settingsStorage, logger)
     {
     }
 
     internal AiDescriptionPlugin(string configurationPath,
         Func<DescriptionAgentOptions, DescriptionContext, CancellationToken, Task<GeneratedDescription>>? generate,
-        HttpClient httpClient,
+        IHttpClient httpClient,
         IPluginSettingsStorage settingsStorage, ILogger? logger = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(configurationPath);

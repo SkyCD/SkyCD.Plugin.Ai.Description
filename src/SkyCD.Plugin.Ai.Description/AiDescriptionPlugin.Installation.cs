@@ -282,7 +282,8 @@ public sealed partial class AiDescriptionPlugin
         var archive = Path.Combine(directory, ".download");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromMinutes(5));
-        using (var response = await httpClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, timeout.Token))
+        using (var request = new HttpRequestMessage(HttpMethod.Get, uri))
+        using (var response = await httpClient.SendAsync(request, timeout.Token))
         {
             response.EnsureSuccessStatusCode();
             await using var source = await response.Content.ReadAsStreamAsync(timeout.Token);

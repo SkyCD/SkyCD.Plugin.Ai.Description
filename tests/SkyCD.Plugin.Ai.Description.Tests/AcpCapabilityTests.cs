@@ -1,4 +1,5 @@
 using SkyCD.SDK.Capabilities.Menu;
+using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.UI.Localization;
 using Xunit;
 
@@ -9,13 +10,12 @@ public sealed class AcpCapabilityTests
     [Fact]
     public void ConstructorRequiresHttpClientAndSettingsStorage()
     {
-        using var httpClient = new System.Net.Http.HttpClient();
         var storage = new FakeSettingsStorage();
 
         Assert.Throws<System.ArgumentNullException>("httpClient",
             () => new AiDescriptionPlugin("ai-descriptions.json", null, null!, storage));
         Assert.Throws<System.ArgumentNullException>("settingsStorage",
-            () => new AiDescriptionPlugin("ai-descriptions.json", null, httpClient, null!));
+            () => new AiDescriptionPlugin("ai-descriptions.json", null, AcpPluginFixture.DefaultHttpClient, null!));
     }
 
     [Fact]
@@ -24,7 +24,8 @@ public sealed class AcpCapabilityTests
         var constructor = Assert.Single(typeof(AiDescriptionPlugin).GetConstructors());
         Assert.Collection(constructor.GetParameters(),
             parameter => Assert.Equal(typeof(SkyCD.SDK.Capabilities.Storage.IPluginSettingsStorage), parameter.ParameterType),
-            parameter => Assert.Equal(typeof(SkyCD.SDK.Capabilities.Logging.ILogger), parameter.ParameterType));
+            parameter => Assert.Equal(typeof(SkyCD.SDK.Capabilities.Logging.ILogger), parameter.ParameterType),
+            parameter => Assert.Equal(typeof(IHttpClient), parameter.ParameterType));
     }
 
     [Fact]
