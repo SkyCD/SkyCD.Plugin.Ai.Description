@@ -24,7 +24,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # macOS CI is paused (SkyCD/SkyCD#2738).
+        # os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         configuration: ${{ fromJSON((github.event_name == 'pull_request' || github.event_name == 'merge_group') && '["Release"]' || '["Debug", "Release"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
