@@ -11,6 +11,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Capabilities.Ai;
 using SkyCD.SDK.Capabilities.Menu;
 using SkyCD.Plugin.Ai.Description;
@@ -531,7 +532,6 @@ public sealed class AcpDescriptionTests
         }
         var bytes = buffer.ToArray();
         var handler = new AgentArchiveHandler(bytes);
-        using var client = new HttpClient(handler);
         var distribution = new[] { "windows", "linux", "darwin" }
             .SelectMany(os => new[] { "x86_64", "aarch64" }.Select(arch => os + "-" + arch))
             .ToDictionary(platform => platform, _ => new
@@ -550,7 +550,7 @@ public sealed class AcpDescriptionTests
         await WriteRegistryAsync("1.0.0");
         var settingsPath = Path.Combine(directory.FullName, "settings.json");
         var plugin = AcpPluginFixture.Create(settingsPath, (_, _, _) =>
-            throw new InvalidOperationException("Options must never launch the agent."), client);
+            throw new InvalidOperationException("Options must never launch the agent."), handler);
         var page = await OpenAgentsPageAsync(plugin);
         var agent = Assert.Single(page.AvailableAcpAgents);
         Assert.True(agent.CanInstall);
@@ -674,13 +674,16 @@ public sealed class AcpDescriptionTests
         Assert.False(File.Exists(configuration));
     }
 
-    private sealed class AgentArchiveHandler(byte[] content) : HttpMessageHandler
+    private sealed class AgentArchiveHandler(byte[] content) : IHttpClient
     {
         public Action? OnRequest { get; set; }
         public bool FailDownload { get; set; }
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken,
+            TimeSpan minimumRequestInterval = default)
         {
+            Assert.Equal(HttpMethod.Get, request.Method);
+            Assert.Equal(new Uri("https://example.test/agent.zip"), request.RequestUri);
             OnRequest?.Invoke();
             if (FailDownload) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadGateway));
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(content) });

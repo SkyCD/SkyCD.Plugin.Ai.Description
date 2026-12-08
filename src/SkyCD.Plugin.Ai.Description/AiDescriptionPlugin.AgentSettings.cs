@@ -28,8 +28,8 @@ public sealed partial class AiDescriptionPlugin
                 Directory.CreateDirectory(downloadFolder);
                 using var headersDeadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 headersDeadline.CancelAfter(TimeSpan.FromSeconds(20));
-                using var response = await httpClient.GetAsync(AcpAgentRegistry.OfficialIndexUrl,
-                    HttpCompletionOption.ResponseHeadersRead, headersDeadline.Token);
+                using var request = new HttpRequestMessage(HttpMethod.Get, AcpAgentRegistry.OfficialIndexUrl);
+                using var response = await httpClient.SendAsync(request, headersDeadline.Token);
                 response.EnsureSuccessStatusCode();
                 using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 deadline.CancelAfter(TimeSpan.FromSeconds(20));

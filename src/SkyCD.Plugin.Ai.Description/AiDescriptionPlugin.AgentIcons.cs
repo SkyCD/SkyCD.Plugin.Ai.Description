@@ -37,7 +37,8 @@ public sealed partial class AiDescriptionPlugin
                 if (File.Exists(path)) return;
                 try
                 {
-                    using var response = await httpClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, token);
+                    using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+                    using var response = await httpClient.SendAsync(request, token);
                     if (!response.IsSuccessStatusCode) return;
                     await using var source = await response.Content.ReadAsStreamAsync(token);
                     var buffer = new byte[MaxIconBytes + 1];
