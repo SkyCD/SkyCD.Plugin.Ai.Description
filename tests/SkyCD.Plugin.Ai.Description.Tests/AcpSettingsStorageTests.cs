@@ -65,7 +65,7 @@ public sealed class AcpSettingsStorageTests : IDisposable
 
         first.SaveAgentSettings(new AcpAgentChoice("Agent", executable, ["--acp"]), activate: true);
 
-        Assert.IsNotAssignableFrom<IPluginStorageConsumer>(first);
+        Assert.Equal(["acp-description-settings"], storage.OpenedCollections);
         Assert.False(Directory.Exists(Path.GetDirectoryName(SettingsFile)));
 
         var second = CreatePlugin(storage);
