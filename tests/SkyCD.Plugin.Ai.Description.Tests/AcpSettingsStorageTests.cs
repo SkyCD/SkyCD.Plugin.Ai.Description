@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using System;
 using System.IO;
 using System.Text.Json;
@@ -24,7 +25,7 @@ public sealed class AcpSettingsStorageTests : IDisposable
 
     private string SettingsFile => Path.Combine(workspace.Root, "config", "ai-descriptions.json");
 
-    private AiDescriptionPlugin CreatePlugin(IPluginDataStorage storage) => AcpPluginFixture.Create(SettingsFile, (_, _, _) =>
+    private AiDescriptionPlugin CreatePlugin(IPluginDatabaseService storage) => AcpPluginFixture.Create(SettingsFile, (_, _, _) =>
         throw new InvalidOperationException("storage tests never launch an agent"), settingsStorage: storage);
 
     private static string Executable() => Environment.ProcessPath!;

@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -6,7 +7,7 @@ using SkyCD.SDK.Capabilities.Storage;
 
 namespace SkyCD.Plugin.Ai.Description.Tests;
 
-internal sealed class FakeSettingsStorage : IPluginDataStorage
+internal sealed class FakeSettingsStorage : IPluginDatabaseService
 {
     public List<string> OpenedCollections { get; } = [];
     public FakeCollection Collection { get; } = new("acp-description-settings");

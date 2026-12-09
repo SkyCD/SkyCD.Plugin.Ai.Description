@@ -23,7 +23,7 @@ public sealed class AcpCapabilityTests
     {
         var constructor = Assert.Single(typeof(AiDescriptionPlugin).GetConstructors());
         Assert.Collection(constructor.GetParameters(),
-            parameter => Assert.Equal(typeof(SkyCD.SDK.Capabilities.Storage.IPluginDataStorage), parameter.ParameterType),
+            parameter => Assert.Equal(typeof(SkyCD.SDK.Services.IPluginDatabaseService), parameter.ParameterType),
             parameter => Assert.Equal(typeof(SkyCD.SDK.Capabilities.Logging.ILogger), parameter.ParameterType),
             parameter => Assert.Equal(typeof(IHttpClient), parameter.ParameterType));
     }
