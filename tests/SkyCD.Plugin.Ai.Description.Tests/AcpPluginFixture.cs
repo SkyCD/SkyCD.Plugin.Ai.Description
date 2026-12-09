@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using System;
 using System.Net.Http;
 using System.Threading;
@@ -16,7 +17,7 @@ internal static class AcpPluginFixture
     internal static AiDescriptionPlugin Create(string configurationPath,
         Func<DescriptionAgentOptions, DescriptionContext, CancellationToken, Task<GeneratedDescription>>? generate,
         IHttpClient? httpClient = null,
-        IPluginDataStorage? settingsStorage = null) =>
+        IPluginDocumentService? settingsStorage = null) =>
         new(configurationPath, generate, httpClient ?? DefaultHttpClient, settingsStorage ?? new FakeSettingsStorage());
 
     private sealed class UnexpectedHttpClient : IHttpClient
