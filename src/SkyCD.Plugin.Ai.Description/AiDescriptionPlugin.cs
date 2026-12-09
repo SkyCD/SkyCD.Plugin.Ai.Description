@@ -38,7 +38,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
 
     public string ImplementationName => "ACP agent";
 
-    public AiDescriptionPlugin(IPluginSettingsStorage settingsStorage, ILogger logger, IHttpClient httpClient) : this(
+    public AiDescriptionPlugin(IPluginDataStorage settingsStorage, ILogger logger, IHttpClient httpClient) : this(
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SkyCD", "ai-descriptions.json"),
         null, httpClient, settingsStorage, logger)
     {
@@ -47,7 +47,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
     internal AiDescriptionPlugin(string configurationPath,
         Func<DescriptionAgentOptions, DescriptionContext, CancellationToken, Task<GeneratedDescription>>? generate,
         IHttpClient httpClient,
-        IPluginSettingsStorage settingsStorage, ILogger? logger = null)
+        IPluginDataStorage settingsStorage, ILogger? logger = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(configurationPath);
         ArgumentNullException.ThrowIfNull(httpClient);

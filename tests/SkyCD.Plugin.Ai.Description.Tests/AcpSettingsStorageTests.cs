@@ -24,7 +24,7 @@ public sealed class AcpSettingsStorageTests : IDisposable
 
     private string SettingsFile => Path.Combine(workspace.Root, "config", "ai-descriptions.json");
 
-    private AiDescriptionPlugin CreatePlugin(IPluginSettingsStorage storage) => AcpPluginFixture.Create(SettingsFile, (_, _, _) =>
+    private AiDescriptionPlugin CreatePlugin(IPluginDataStorage storage) => AcpPluginFixture.Create(SettingsFile, (_, _, _) =>
         throw new InvalidOperationException("storage tests never launch an agent"), settingsStorage: storage);
 
     private static string Executable() => Environment.ProcessPath!;

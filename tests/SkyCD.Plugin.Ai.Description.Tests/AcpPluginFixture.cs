@@ -16,7 +16,7 @@ internal static class AcpPluginFixture
     internal static AiDescriptionPlugin Create(string configurationPath,
         Func<DescriptionAgentOptions, DescriptionContext, CancellationToken, Task<GeneratedDescription>>? generate,
         IHttpClient? httpClient = null,
-        IPluginSettingsStorage? settingsStorage = null) =>
+        IPluginDataStorage? settingsStorage = null) =>
         new(configurationPath, generate, httpClient ?? DefaultHttpClient, settingsStorage ?? new FakeSettingsStorage());
 
     private sealed class UnexpectedHttpClient : IHttpClient
