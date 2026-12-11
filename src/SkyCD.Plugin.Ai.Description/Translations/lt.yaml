@@ -1,0 +1,19 @@
+exceptions:
+  sky_cd:
+    plugin:
+      ai:
+        description:
+          exceptions:
+            acp_executable_not_selected_exception: "Pasirinkite įdiegtą ACP vykdomąjį failą."
+            acp_executable_path_not_absolute_exception: "Pasirinkite absoliutųjį ACP vykdomojo failo kelią."
+            acp_file_not_executable_exception: "Pasirinktas ACP failas nėra vykdomasis."
+            empty_agent_registry_exception: "Atsisiųstame registre nėra palaikomų agentų."
+            malformed_registry_cache_exception: "Podėlyje esantis registro failas yra netinkamas JSON."
+            missing_registry_agent_list_exception: "Podėlyje esančiame registre nėra agentų sąrašo."
+            registry_cache_directory_not_writable_exception: "Nepavyko rašyti į ACP registro podėlio aplanką „{0}“."
+            registry_cache_not_found_exception: "Podėlyje nerastas ACP registro failas."
+            registry_cache_read_failure_exception: "Nepavyko perskaityti ACP registro failo iš podėlio."
+            registry_cache_too_large_exception: "Podėlyje esantis registro failas viršija 8 MiB ribą."
+            registry_download_directory_not_writable_exception: "Nepavyko rašyti į ACP registro atsisiuntimo aplanką „{0}“."
+            registry_download_too_large_exception: "Atsisiųstas registras viršija 8 MiB ribą."
+            unsupported_registry_cache_version_exception: "Podėlyje esantis registras naudoja nepalaikomą formato versiją."

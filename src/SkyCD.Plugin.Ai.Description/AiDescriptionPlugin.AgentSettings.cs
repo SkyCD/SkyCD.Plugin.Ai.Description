@@ -53,7 +53,7 @@ public sealed partial class AiDescriptionPlugin
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                throw new RegistryDownloadDirectoryNotWritableException(downloadFolder, exception.Message);
+                throw new RegistryDownloadDirectoryNotWritableException(downloadFolder, exception);
             }
 
             // The validated download is published to the cache. Across volumes File.Move falls
@@ -66,7 +66,7 @@ public sealed partial class AiDescriptionPlugin
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                throw new RegistryCacheDirectoryNotWritableException(directory, exception.Message);
+                throw new RegistryCacheDirectoryNotWritableException(directory, exception);
             }
 
             try
@@ -119,7 +119,7 @@ public sealed partial class AiDescriptionPlugin
         }
         catch (AcpRegistryException exception)
         {
-            status = exception.Message;
+            status = DescribeFailure(exception);
         }
 
         if (Directory.Exists(localDirectory))

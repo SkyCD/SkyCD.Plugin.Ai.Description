@@ -1,0 +1,19 @@
+exceptions:
+  sky_cd:
+    plugin:
+      ai:
+        description:
+          exceptions:
+            acp_executable_not_selected_exception: "Select an installed ACP executable."
+            acp_executable_path_not_absolute_exception: "Select an absolute path to the ACP executable."
+            acp_file_not_executable_exception: "The selected ACP file is not executable."
+            empty_agent_registry_exception: "The downloaded registry contains no supported agents."
+            malformed_registry_cache_exception: "The cached registry file is not valid JSON."
+            missing_registry_agent_list_exception: "The cached registry file has no agent list."
+            registry_cache_directory_not_writable_exception: "Could not write to the ACP registry cache directory {0}."
+            registry_cache_not_found_exception: "The cached ACP registry file was not found."
+            registry_cache_read_failure_exception: "The cached ACP registry file could not be read."
+            registry_cache_too_large_exception: "The cached registry file exceeds the 8 MiB limit."
+            registry_download_directory_not_writable_exception: "Could not write to the ACP registry download directory {0}."
+            registry_download_too_large_exception: "The downloaded registry exceeds the 8 MiB limit."
+            unsupported_registry_cache_version_exception: "The cached registry uses an unsupported format version."

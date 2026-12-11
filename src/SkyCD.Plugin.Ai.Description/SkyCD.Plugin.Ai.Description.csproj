@@ -9,6 +9,7 @@
         <Description>Generates entry descriptions through a locally installed agent client using the Agent Client Protocol.</Description>
     </PropertyGroup>
     <ItemGroup>
+        <EmbeddedResource Include="Translations/*.yaml" />
         <InternalsVisibleTo Include="SkyCD.Plugin.Ai.Description.Tests" />
     </ItemGroup>
     <ItemGroup>
