@@ -76,14 +76,14 @@ public sealed class AcpDescriptionClient
             clientInfo = new { name = "skycd-description", version = AiDescriptionPlugin.PluginVersion }
         }, cancellationToken);
         if (!initialized.TryGetProperty("protocolVersion", out var version) || version.GetInt32() != 1)
-            throw new DescriptionAgentException("the agent selected an unsupported ACP protocol version");
+            throw new UnsupportedAgentProtocolVersionException();
         authMethods = ReadAuthMethods(initialized);
         if (!string.IsNullOrWhiteSpace(options.AuthMethodId))
         {
             var method = authMethods.FirstOrDefault(candidate => candidate.Id == options.AuthMethodId)
-                ?? throw new DescriptionAgentException("the configured ACP authentication method is not advertised by this agent");
+                ?? throw new UnknownAcpAuthenticationMethodException();
             if (method.Type != "agent")
-                throw new DescriptionAgentException("only agent-managed ACP authentication is supported; complete terminal or other interactive sign-in manually and clear AuthMethodId");
+                throw new UnsupportedAcpAuthenticationConfigurationException();
             await RequestAsync("authenticate", new { methodId = method.Id }, cancellationToken);
         }
         return initialized;
@@ -95,14 +95,14 @@ public sealed class AcpDescriptionClient
         var session = await RequestAsync("session/new", new { cwd = directory, mcpServers = Array.Empty<object>() },
             cancellationToken);
         sessionId = session.GetProperty("sessionId").GetString();
-        if (string.IsNullOrWhiteSpace(sessionId)) throw new DescriptionAgentException("the agent returned no session identity");
+        if (string.IsNullOrWhiteSpace(sessionId)) throw new MissingAgentSessionIdException();
         string? model = session.TryGetProperty("models", out var models) && models.TryGetProperty("currentModelId", out var current)
             ? current.GetString() : null;
         if (!string.IsNullOrWhiteSpace(options.Model))
         {
             if (!session.TryGetProperty("models", out models) || !models.TryGetProperty("availableModels", out var choices)
                 || !choices.EnumerateArray().Any(choice => choice.GetProperty("modelId").GetString() == options.Model))
-                throw new DescriptionAgentException("the configured model is not advertised by this ACP agent");
+                throw new UnknownAcpModelException();
             await RequestAsync("session/set_model", new { sessionId, modelId = options.Model }, cancellationToken);
             model = options.Model;
         }
@@ -114,7 +114,7 @@ public sealed class AcpDescriptionClient
     {
         if (!request.OutputMediaTypes.Contains("text/plain", StringComparer.OrdinalIgnoreCase))
         {
-            throw new DescriptionAgentException("the ACP adapter returns text/plain");
+            throw new UnsupportedDescriptionMediaTypeException();
         }
 
         var initialized = await InitializeAsync(options, cancellationToken);
@@ -147,9 +147,9 @@ public sealed class AcpDescriptionClient
                         remainingBytes -= binary.Data.Length;
                         break;
                     }
-                    throw new DescriptionAgentException($"the ACP agent does not accept '{binary.MediaType}'");
+                    throw new RejectedAcpInputMediaTypeException(binary.MediaType);
                 default:
-                    throw new DescriptionAgentException("the ACP input format or size is unsupported");
+                    throw new UnsupportedAcpInputFormatOrSizeException();
             }
         }
 
@@ -158,7 +158,7 @@ public sealed class AcpDescriptionClient
         var text = response.ToString().Trim();
         if (!completed.TryGetProperty("stopReason", out var reason) || reason.GetString() != "end_turn" || text.Length == 0)
         {
-            throw new DescriptionAgentException("the ACP agent did not return generated text");
+            throw new MissingAcpGeneratedTextException();
         }
         return text;
     }
@@ -203,7 +203,7 @@ public sealed class AcpDescriptionClient
         var original = context.OriginalFile;
         var contentBased = original is not null || parts.Any(part => part.Kind is "content-text" or "image" or "audio");
         if (original is null && (parts.Length == 0 || (!contentBased && !options.AllowMetadataOnlyInference)))
-            throw new DescriptionAgentException("no permitted supported content is cached; enable explicit metadata-only inference or extract supported content first");
+            throw new NoPermittedDescriptionContentException();
         var model = await OpenSessionAsync(options, workingDirectory, cancellationToken);
         var prompt = new List<object>
         {
@@ -231,11 +231,11 @@ public sealed class AcpDescriptionClient
         }
         var completed = await RequestAsync("session/prompt", new { sessionId, prompt }, cancellationToken);
         if (!completed.TryGetProperty("stopReason", out var reason) || reason.GetString() != "end_turn")
-            throw new DescriptionAgentException("the agent did not complete a description");
+            throw new IncompleteAgentDescriptionException();
         var text = response.ToString().Trim();
         if (original is not null && string.Equals(text, "SKYCD_FILE_UNAVAILABLE", StringComparison.Ordinal))
-            throw new DescriptionAgentException("the agent could not read the original file");
-        if (text.Length == 0) throw new DescriptionAgentException("the agent returned an empty description");
+            throw new AgentOriginalFileReadFailureException();
+        if (text.Length == 0) throw new EmptyAgentDescriptionException();
         var agent = initialized.TryGetProperty("agentInfo", out var info)
             ? (info.TryGetProperty("name", out var name) ? name.GetString() : "unknown")
                 + (info.TryGetProperty("version", out var agentVersion) ? "/" + agentVersion.GetString() : "") : "unknown";
@@ -251,7 +251,7 @@ public sealed class AcpDescriptionClient
     {
         var file = new FileInfo(original.FullPath);
         if (!file.Exists || file.Length != original.Length || file.LastWriteTimeUtc != original.LastWriteTimeUtc)
-            throw new DescriptionAgentException("the original file changed or became unavailable");
+            throw new OriginalFileUnavailableException();
 
         var uri = new Uri(file.FullName).AbsoluteUri;
         if (!embed)
@@ -261,7 +261,7 @@ public sealed class AcpDescriptionClient
         await using var stream = file.Open(FileMode.Open, FileAccess.Read, FileShare.Read);
         await stream.ReadExactlyAsync(bytes, cancellationToken);
         if (stream.Length != original.Length)
-            throw new DescriptionAgentException("the original file changed while it was being attached");
+            throw new OriginalFileChangedDuringAttachmentException();
         return new { type = "resource", resource = new { uri, blob = Convert.ToBase64String(bytes) } };
     }
 
@@ -293,7 +293,7 @@ public sealed class AcpDescriptionClient
             var line = await ReadLineAsync(cancellationToken);
             using var message = JsonDocument.Parse(line, new JsonDocumentOptions { MaxDepth = 32 });
             var root = message.RootElement;
-            if (root.GetProperty("jsonrpc").GetString() != "2.0") throw new DescriptionAgentException("invalid ACP envelope");
+            if (root.GetProperty("jsonrpc").GetString() != "2.0") throw new InvalidAcpEnvelopeException();
             if (root.TryGetProperty("method", out var incoming))
             {
                 if (root.TryGetProperty("id", out var incomingId))
@@ -302,36 +302,36 @@ public sealed class AcpDescriptionClient
                         await SendAsync(new { jsonrpc = "2.0", id = incomingId.Clone(), result = new { outcome = new { outcome = "cancelled" } } }, cancellationToken);
                     else
                         await SendAsync(new { jsonrpc = "2.0", id = incomingId.Clone(), error = new { code = -32601, message = "Client tools are disabled" } }, cancellationToken);
-                    throw new DescriptionAgentException("the agent requested unsupported permissions or client tools");
+                    throw new UnsupportedAgentPermissionsOrToolsException();
                 }
                 if (incoming.GetString() == "session/update")
                 {
                     var updateParameters = root.GetProperty("params");
                     if (updateParameters.GetProperty("sessionId").GetString() != sessionId)
-                        throw new DescriptionAgentException("an ACP update referenced a different session");
+                        throw new AcpUpdateSessionMismatchException();
                     var update = updateParameters.GetProperty("update");
                     var kind = update.GetProperty("sessionUpdate").GetString();
                     if (kind is "tool_call" or "tool_call_update" && !IsOriginalFileRead(update, kind))
-                        throw new DescriptionAgentException("agent tool calls are forbidden in description sessions except reads of the attached original file");
+                        throw new ForbiddenDescriptionToolCallException();
                     if (kind == "agent_message_chunk")
                     {
                         var content = update.GetProperty("content");
-                        if (content.GetProperty("type").GetString() != "text") throw new DescriptionAgentException("description output must be plain text");
+                        if (content.GetProperty("type").GetString() != "text") throw new NonPlainTextDescriptionException();
                         var chunk = content.GetProperty("text").GetString() ?? "";
-                        if (response.Length + chunk.Length > maximumOutput) throw new DescriptionAgentException("agent output exceeded the configured limit");
+                        if (response.Length + chunk.Length > maximumOutput) throw new AgentOutputLimitExceededException();
                         response.Append(chunk);
                     }
                 }
                 continue;
             }
             if (!root.TryGetProperty("id", out var responseId) || responseId.GetInt32() != id)
-                throw new DescriptionAgentException("unexpected ACP response identity");
+                throw new UnexpectedAcpResponseIdException();
             if (root.TryGetProperty("error", out var error))
             {
                 var code = error.TryGetProperty("code", out var errorCode) ? errorCode.GetInt32() : 0;
                 if (code == -32000)
-                    throw new DescriptionAgentException($"the agent requires authentication ({DescribeAuthMethods()}); complete its documented sign-in or configure AuthMethodId");
-                throw new DescriptionAgentException($"ACP request '{method}' failed (code {code}); verify agent authentication and configuration");
+                    throw new AgentAuthenticationRequiredException(DescribeAuthMethods());
+                throw new AcpRequestFailureException(method, code);
             }
             return root.GetProperty("result").Clone();
         }
@@ -352,12 +352,12 @@ public sealed class AcpDescriptionClient
             {
                 available = await input.ReadAsync(buffer.AsMemory(), cancellationToken);
                 position = 0;
-                if (available == 0) throw new DescriptionAgentException("the ACP agent closed its output before completing");
+                if (available == 0) throw new AcpOutputClosedException();
             }
             var character = buffer[position++];
             if (character == '\n') return line.ToString();
             if (character != '\r') line.Append(character);
         }
-        throw new DescriptionAgentException("an ACP message exceeded the 1 MiB transport limit");
+        throw new AcpTransportMessageTooLargeException();
     }
 }

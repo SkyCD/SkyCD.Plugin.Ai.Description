@@ -27,7 +27,7 @@ public sealed class AiTextFailureMappingTests
     [InlineData("the ACP agent closed its output before completing", AiTextFailureKind.Unknown)]
     public void AgentErrorsMapToFailureKinds(string message, AiTextFailureKind kind)
     {
-        var cause = new DescriptionAgentException(message);
+        var cause = new TestDescriptionAgentException(message);
         var failure = AiTextFailures.FromAgentError(cause);
 
         Assert.Equal(kind, failure.Kind);
@@ -51,3 +51,5 @@ public sealed class AiTextFailureMappingTests
         Assert.Equal(AiTextFailureKind.TargetUnavailable, exception.Kind);
     }
 }
+
+file sealed class TestDescriptionAgentException(string reason) : DescriptionAgentException(reason);

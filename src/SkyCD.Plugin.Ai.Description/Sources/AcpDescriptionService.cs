@@ -63,7 +63,7 @@ public sealed class AcpDescriptionService
         try
         {
             logger?.Log(PluginLogLevel.Debug, "Starting an ACP agent request.");
-            if (!process.Start()) throw new DescriptionAgentException("the configured ACP executable could not start");
+            if (!process.Start()) throw new AcpExecutableStartFailureException();
             // Drain without retaining or logging stderr: agent output can contain credentials.
             var drain = DrainAsync(process.StandardError, timeout.Token);
             client = new AcpDescriptionClient(process.StandardOutput, process.StandardInput, options.MaxOutputCharacters);
@@ -81,7 +81,7 @@ public sealed class AcpDescriptionService
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             logger?.Log(PluginLogLevel.Warning, "The ACP agent request timed out.");
-            throw new DescriptionAgentException("the ACP agent timed out; earlier accepted descriptions were retained");
+            throw new AcpGenerationTimeoutException();
         }
         catch (OperationCanceledException)
         {

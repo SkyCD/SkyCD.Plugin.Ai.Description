@@ -62,7 +62,7 @@ public sealed class AcpFolderScanningIntegrationTests : IDisposable
         {
             contexts.Add(context);
             if (context.OriginalFile?.Name == "second.txt")
-                throw new DescriptionAgentException("test agent failed");
+                throw new TestDescriptionAgentException("test agent failed");
             return Task.FromResult(new GeneratedDescription("A test description", "test agent", null, "1", "1", "English",
                 "content-based AI description", "local-inference", DateTimeOffset.UtcNow));
         });
@@ -94,3 +94,5 @@ public sealed class AcpFolderScanningIntegrationTests : IDisposable
     }
 
 }
+
+file sealed class TestDescriptionAgentException(string reason) : DescriptionAgentException(reason);

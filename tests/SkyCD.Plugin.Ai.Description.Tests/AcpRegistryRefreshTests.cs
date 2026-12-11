@@ -52,7 +52,7 @@ public sealed class AcpRegistryRefreshTests : IDisposable
         var leftoversBefore = TempDownloadFolders();
         var plugin = RefreshPlugin("""{"version":"1.0","agents":[]}""");
 
-        var exception = await Assert.ThrowsAsync<AcpRegistryException>(
+        var exception = await Assert.ThrowsAnyAsync<AcpRegistryException>(
             () => plugin.RefreshRegistryAsync(CancellationToken.None));
 
         Assert.Contains("no supported agents", exception.Message, StringComparison.Ordinal);
@@ -67,7 +67,7 @@ public sealed class AcpRegistryRefreshTests : IDisposable
         Directory.CreateDirectory(Path.Combine(configurationDirectory, AcpAgentRegistry.FileName));
         var plugin = RefreshPlugin(RegistryJson);
 
-        var exception = await Assert.ThrowsAsync<AcpRegistryException>(
+        var exception = await Assert.ThrowsAnyAsync<AcpRegistryException>(
             () => plugin.RefreshRegistryAsync(CancellationToken.None));
 
         Assert.Contains(configurationDirectory, exception.Message, StringComparison.Ordinal);
@@ -95,7 +95,7 @@ public sealed class AcpRegistryRefreshTests : IDisposable
             Task.FromResult(new GeneratedDescription("x", "x", null, "1.0", "1", "en", "test", "unknown", DateTimeOffset.UtcNow)),
             httpClient: new FailingReadHandler());
 
-        var exception = await Assert.ThrowsAsync<AcpRegistryException>(
+        var exception = await Assert.ThrowsAnyAsync<AcpRegistryException>(
             () => plugin.RefreshRegistryAsync(CancellationToken.None));
 
         Assert.Contains("download directory", exception.Message, StringComparison.Ordinal);

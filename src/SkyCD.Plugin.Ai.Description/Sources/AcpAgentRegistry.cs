@@ -40,8 +40,8 @@ public sealed class AcpAgentRegistry
     public static AcpAgentRegistry Load(string path)
     {
         var info = new FileInfo(path);
-        if (!info.Exists) throw new AcpRegistryException("the cached registry file was not found");
-        if (info.Length > MaximumBytes) throw new AcpRegistryException("the cached registry file exceeds the 8 MiB limit");
+        if (!info.Exists) throw new RegistryCacheNotFoundException();
+        if (info.Length > MaximumBytes) throw new RegistryCacheTooLargeException();
         byte[] content;
         try
         {
@@ -49,11 +49,11 @@ public sealed class AcpAgentRegistry
         }
         catch (IOException)
         {
-            throw new AcpRegistryException("the cached registry file could not be read");
+            throw new RegistryCacheReadFailureException();
         }
         catch (UnauthorizedAccessException)
         {
-            throw new AcpRegistryException("the cached registry file could not be read");
+            throw new RegistryCacheReadFailureException();
         }
         JsonDocument document;
         try
@@ -62,7 +62,7 @@ public sealed class AcpAgentRegistry
         }
         catch (JsonException)
         {
-            throw new AcpRegistryException("the cached registry file is not valid JSON");
+            throw new MalformedRegistryCacheException();
         }
         using (document)
         {
@@ -70,9 +70,9 @@ public sealed class AcpAgentRegistry
             if (root.ValueKind != JsonValueKind.Object
                 || !root.TryGetProperty("version", out var version) || version.ValueKind != JsonValueKind.String
                 || version.GetString() is not { } versionText || !versionText.StartsWith("1.", StringComparison.Ordinal))
-                throw new AcpRegistryException("the cached registry file has an unsupported format version");
+                throw new UnsupportedRegistryCacheVersionException();
             if (!root.TryGetProperty("agents", out var agents) || agents.ValueKind != JsonValueKind.Array)
-                throw new AcpRegistryException("the cached registry file has no agent list");
+                throw new MissingRegistryAgentListException();
             var parsed = new List<AcpRegistryAgent>();
             foreach (var entry in agents.EnumerateArray())
             {

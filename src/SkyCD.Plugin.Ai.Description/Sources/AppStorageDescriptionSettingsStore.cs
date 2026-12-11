@@ -32,11 +32,11 @@ internal sealed class AppStorageDescriptionSettingsStore(IPluginCollection colle
             if (document is null) return null;
             if (!document.Fields.TryGetValue(JsonField, out var value) || value is not string json ||
                 json.Length == 0)
-                throw new DescriptionAgentException("configuration is invalid");
+                throw new InvalidDescriptionConfigurationException();
             if (Encoding.UTF8.GetByteCount(json) > FileDescriptionSettingsStore.MaximumBytes)
-                throw new DescriptionAgentException("configuration exceeds 64 KiB");
+                throw new DescriptionConfigurationTooLargeException();
             var options = JsonSerializer.Deserialize<DescriptionAgentOptions>(json, ReadOptions)
-                ?? throw new DescriptionAgentException("configuration is invalid");
+                ?? throw new InvalidDescriptionConfigurationException();
             return options with { Arguments = options.Arguments ?? [] };
         }
         catch (DescriptionAgentException)
@@ -45,12 +45,11 @@ internal sealed class AppStorageDescriptionSettingsStore(IPluginCollection colle
         }
         catch (JsonException)
         {
-            throw new DescriptionAgentException("configuration is invalid");
+            throw new InvalidDescriptionConfigurationException();
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            throw new DescriptionAgentException(
-                $"the ACP agent settings could not be read ({exception.GetType().Name})");
+            throw new DescriptionSettingsReadFailureException(exception.GetType().Name);
         }
     }
 
@@ -63,11 +62,11 @@ internal sealed class AppStorageDescriptionSettingsStore(IPluginCollection colle
         }
         catch (JsonException)
         {
-            throw new DescriptionAgentException("configuration is invalid");
+            throw new InvalidDescriptionConfigurationException();
         }
 
         if (Encoding.UTF8.GetByteCount(json) > FileDescriptionSettingsStore.MaximumBytes)
-            throw new DescriptionAgentException("configuration exceeds 64 KiB");
+            throw new DescriptionConfigurationTooLargeException();
 
         try
         {
@@ -79,8 +78,7 @@ internal sealed class AppStorageDescriptionSettingsStore(IPluginCollection colle
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            throw new DescriptionAgentException(
-                $"the ACP agent settings could not be saved ({exception.GetType().Name})");
+            throw new DescriptionSettingsSaveFailureException(exception.GetType().Name);
         }
     }
 
@@ -93,8 +91,7 @@ internal sealed class AppStorageDescriptionSettingsStore(IPluginCollection colle
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            throw new DescriptionAgentException(
-                $"the ACP agent settings could not be read ({exception.GetType().Name})");
+            throw new DescriptionSettingsReadFailureException(exception.GetType().Name);
         }
     }
 }

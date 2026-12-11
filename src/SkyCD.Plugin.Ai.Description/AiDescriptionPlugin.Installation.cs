@@ -75,10 +75,10 @@ public sealed partial class AiDescriptionPlugin
     {
         var directory = dataDirectory;
         var agent = AcpAgentRegistry.Load(Path.Combine(directory, AcpAgentRegistry.FileName)).Find(registryId)
-            ?? throw new DescriptionAgentException("the selected agent is no longer in the registry");
+            ?? throw new AgentRemovedFromRegistryException();
         var local = Path.Combine(directory, "acp-agents");
         var previous = ReadManagedLaunch(local, agent.Id);
-        if (update && previous is null) throw new DescriptionAgentException("SkyCD did not install this agent");
+        if (update && previous is null) throw new UnmanagedDescriptionAgentException();
         if (previous is not null && (!update || !IsNewerVersion(agent.Version, previous.Version)) &&
             ResolveManagedAgent(agent.Id, agent.Name, local, previous) is { IsInstalled: true } existing)
             return WithRegistryDetails(existing, agent);
@@ -99,7 +99,7 @@ public sealed partial class AiDescriptionPlugin
                     : await InstallUvAgentAsync(agent, installedDirectory, name, cancellationToken);
             launch = launch with { Version = agent.Version, RegistryId = agent.Id, Name = agent.Name };
             var choice = ResolveManagedAgent(agent.Id, agent.Name, local, launch);
-            if (!choice.IsInstalled) throw new DescriptionAgentException("the installed agent's launch file could not be found");
+            if (!choice.IsInstalled) throw new MissingInstalledAgentLaunchFileException();
             await File.WriteAllTextAsync(temporaryReceipt, JsonSerializer.Serialize(launch), cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             lock (settingsLock)
@@ -158,7 +158,7 @@ public sealed partial class AiDescriptionPlugin
         {
             var local = Path.Combine(dataDirectory, "acp-agents");
             var launch = ReadManagedLaunch(local, registryId)
-                ?? throw new DescriptionAgentException("SkyCD did not install this agent");
+                ?? throw new UnmanagedDescriptionAgentException();
             var installed = ManagedDirectory(local, launch);
             var retired = Path.Combine(local, ".retired-" + Guid.NewGuid().ToString("N"));
             var options = ReadAgentSettings();
@@ -197,11 +197,11 @@ public sealed partial class AiDescriptionPlugin
     private static string ManagedDirectory(string root, ManagedLaunch launch)
     {
         if (!Guid.TryParseExact(launch.Directory, "N", out _))
-            throw new DescriptionAgentException("the install record points outside SkyCD's managed installations");
+            throw new InvalidManagedInstallRecordException();
         var directory = Path.Combine(root, launch.Directory);
         if (File.GetAttributes(root).HasFlag(FileAttributes.ReparsePoint) ||
             (Directory.Exists(directory) && File.GetAttributes(directory).HasFlag(FileAttributes.ReparsePoint)))
-            throw new DescriptionAgentException("the managed install folder redirects outside its expected location");
+            throw new ManagedInstallFolderRedirectException();
         return directory;
     }
 
@@ -294,14 +294,14 @@ public sealed partial class AiDescriptionPlugin
             while ((count = await source.ReadAsync(buffer, timeout.Token)) > 0)
             {
                 if (destination.Length + count > MaxAgentBytes)
-                    throw new DescriptionAgentException("the agent download exceeds 1 GiB");
+                    throw new AgentDownloadTooLargeException();
                 hash.AppendData(buffer, 0, count);
                 await destination.WriteAsync(buffer.AsMemory(0, count), timeout.Token);
             }
 
             if (agent.BinaryChecksum is { } expected &&
                 !string.Equals(Convert.ToHexString(hash.GetHashAndReset()), expected, StringComparison.OrdinalIgnoreCase))
-                throw new DescriptionAgentException("the downloaded agent checksum did not match the registry");
+                throw new AgentChecksumMismatchException();
         }
 
         var payload = Path.Combine(directory, "payload");
@@ -310,7 +310,7 @@ public sealed partial class AiDescriptionPlugin
         await Task.Run(() => ExtractAgent(archive, payload, expectedPath, timeout.Token), timeout.Token);
         File.Delete(archive);
         if (!File.Exists(expectedPath))
-            throw new DescriptionAgentException($"the archive did not contain {agent.BinaryCommand}");
+            throw new MissingAgentArchiveBinaryException(agent.BinaryCommand);
         if (!OperatingSystem.IsWindows())
             File.SetUnixFileMode(expectedPath, File.GetUnixFileMode(expectedPath) | UnixFileMode.UserExecute);
         return new ManagedLaunch(name, Path.GetRelativePath(directory, expectedPath), false, agent.BinaryArguments);
@@ -328,7 +328,7 @@ public sealed partial class AiDescriptionPlugin
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (++entries > 15000 || length > MaxAgentBytes - total)
-                throw new DescriptionAgentException("the extracted agent archive exceeds its size limit");
+                throw new ExtractedAgentSizeLimitExceededException();
             total += length;
         }
 
@@ -353,7 +353,7 @@ public sealed partial class AiDescriptionPlugin
                     {
                         cancellationToken.ThrowIfCancellationRequested();
                         if (written + count > entry.Length)
-                            throw new DescriptionAgentException("the archive entry exceeds its advertised size");
+                            throw new ArchiveEntrySizeMismatchException();
                         output.Write(buffer, 0, count);
                         written += count;
                     }
@@ -370,7 +370,7 @@ public sealed partial class AiDescriptionPlugin
                 CheckEntry(entry.Length);
                 if (entry.EntryType == TarEntryType.Directory) continue;
                 if (entry.EntryType is not (TarEntryType.RegularFile or TarEntryType.V7RegularFile))
-                    throw new DescriptionAgentException("the archive contains an unsupported entry type");
+                    throw new UnsupportedArchiveEntryTypeException();
                 var path = SafeChildPath(destination, entry.Name);
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 using var output = File.Open(path, FileMode.CreateNew);
@@ -384,7 +384,7 @@ public sealed partial class AiDescriptionPlugin
             var magic = bytes == 4 ? Convert.ToHexString(signature) : string.Empty;
             if (!magic.StartsWith("4D5A", StringComparison.Ordinal) && magic is not
                 ("7F454C46" or "FEEDFACE" or "CEFAEDFE" or "FEEDFACF" or "CFFAEDFE" or "CAFEBABE" or "CAFEBABF"))
-                throw new DescriptionAgentException("the agent archive format is unsupported");
+                throw new UnsupportedAgentArchiveFormatException();
             Directory.CreateDirectory(Path.GetDirectoryName(executable)!);
             using var output = File.Open(executable, FileMode.CreateNew);
             source.CopyTo(output);
@@ -400,11 +400,11 @@ public sealed partial class AiDescriptionPlugin
     private static string SafeChildPath(string root, string relative)
     {
         if (Path.IsPathRooted(relative) || relative.Contains(':'))
-            throw new DescriptionAgentException("the agent archive contains an absolute path");
+            throw new AbsoluteAgentArchivePathException();
         var path = Path.GetFullPath(relative.Replace('\\', '/'), root);
         var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         if (!path.StartsWith(root + Path.DirectorySeparatorChar, comparison))
-            throw new DescriptionAgentException("the agent archive contains a path outside its install folder");
+            throw new AgentArchivePathEscapesInstallFolderException();
         return path;
     }
 
@@ -413,16 +413,16 @@ public sealed partial class AiDescriptionPlugin
     {
         var package = agent.NpmPackage ?? string.Empty;
         var match = NpmSpec.Match(package);
-        if (!match.Success) throw new DescriptionAgentException("there is no supported installer for this agent");
+        if (!match.Success) throw new UnsupportedAgentInstallerException();
         var search = SystemSearchDirectories();
-        var node = FindExecutable("node", search) ?? throw new DescriptionAgentException("install Node.js with npm first");
+        var node = FindExecutable("node", search) ?? throw new MissingNpmInstallerException();
         var npm = OperatingSystem.IsWindows() ? node : FindExecutable("npm", search);
-        if (npm is null) throw new DescriptionAgentException("install Node.js with npm first");
+        if (npm is null) throw new MissingNpmInstallerException();
         var start = new ProcessStartInfo(npm) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = directory };
         if (OperatingSystem.IsWindows())
         {
             var npmScript = Path.Combine(Path.GetDirectoryName(node)!, "node_modules", "npm", "bin", "npm-cli.js");
-            if (!File.Exists(npmScript)) throw new DescriptionAgentException("install Node.js with npm first");
+            if (!File.Exists(npmScript)) throw new MissingNpmInstallerException();
             start.ArgumentList.Add(npmScript);
         }
         foreach (var argument in new[] { "install", "--prefix", directory, "--no-audit", "--no-fund", "--", package })
@@ -432,7 +432,7 @@ public sealed partial class AiDescriptionPlugin
         var root = Path.GetFullPath(Path.Combine(directory, "node_modules", packageName));
         var script = FindPackageScript(root, packageName, packageName.Split('/')[^1]);
         if (script is null || !IsJavaScriptLauncher(script))
-            throw new DescriptionAgentException("the npm package did not provide a JavaScript ACP launch script");
+            throw new MissingNpmAgentLaunchScriptException();
         return new ManagedLaunch(name, Path.GetRelativePath(directory, script), true, agent.NpmArguments);
     }
 
@@ -440,8 +440,8 @@ public sealed partial class AiDescriptionPlugin
         CancellationToken cancellationToken)
     {
         var match = UvSpec.Match(agent.UvPackage ?? string.Empty);
-        if (!match.Success) throw new DescriptionAgentException("there is no supported installer for this agent");
-        var uv = FindExecutable("uv", SystemSearchDirectories()) ?? throw new DescriptionAgentException("install uv first");
+        if (!match.Success) throw new UnsupportedAgentInstallerException();
+        var uv = FindExecutable("uv", SystemSearchDirectories()) ?? throw new MissingUvInstallerException();
         var package = match.Groups["name"].Value;
         var scripts = Path.Combine(directory, "bin");
         var start = new ProcessStartInfo(uv) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = directory };
@@ -456,14 +456,14 @@ public sealed partial class AiDescriptionPlugin
             var candidates = Directory.EnumerateFiles(scripts).Where(IsExecutable).Take(2).ToArray();
             if (candidates.Length == 1) executable = candidates[0];
         }
-        if (executable is null) throw new DescriptionAgentException("the uv package did not provide an unambiguous ACP launch file");
+        if (executable is null) throw new AmbiguousUvAgentLaunchFileException();
         return new ManagedLaunch(name, Path.GetRelativePath(directory, executable), false, agent.UvArguments);
     }
 
     private static async Task RunInstallerAsync(ProcessStartInfo start, string installer, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        using var process = Process.Start(start) ?? throw new DescriptionAgentException($"{installer} could not be started");
+        using var process = Process.Start(start) ?? throw new AgentInstallerStartFailureException(installer);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(TimeSpan.FromMinutes(5));
         try
@@ -476,6 +476,6 @@ public sealed partial class AiDescriptionPlugin
             await process.WaitForExitAsync(CancellationToken.None);
             throw;
         }
-        if (process.ExitCode != 0) throw new DescriptionAgentException($"{installer} exited with code {process.ExitCode}");
+        if (process.ExitCode != 0) throw new AgentInstallerExitFailureException(installer, process.ExitCode);
     }
 }

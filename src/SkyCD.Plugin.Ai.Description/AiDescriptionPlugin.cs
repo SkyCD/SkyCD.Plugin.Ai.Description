@@ -146,7 +146,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
         DescriptionAgentOptions options;
         try
         {
-            options = settingsStore.Load() ?? throw new DescriptionAgentException("configuration is missing");
+            options = settingsStore.Load() ?? throw new MissingDescriptionConfigurationException();
             options.Validate();
         }
         catch (Exception exception) when (exception is DescriptionAgentException or JsonException
@@ -202,7 +202,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
         var options = await LoadOptionsAsync(cancellationToken);
         if (request.TargetId != TextTargetId(Path.GetFileName(options.Executable), options.Model))
         {
-            throw new DescriptionAgentException("the selected generation agent is no longer configured");
+            throw new GenerationAgentNotConfiguredException();
         }
 
         var text = await service.GenerateContentAsync(options, request, cancellationToken);
@@ -258,7 +258,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
     private Task<DescriptionAgentOptions> LoadOptionsAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var options = settingsStore.Load() ?? throw new DescriptionAgentException("configuration is missing");
+        var options = settingsStore.Load() ?? throw new MissingDescriptionConfigurationException();
         options.Validate();
         return Task.FromResult(options);
     }
