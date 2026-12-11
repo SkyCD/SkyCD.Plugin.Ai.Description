@@ -26,6 +26,7 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
     private readonly Func<string, CancellationToken, Task<AcpAgentChoice>> updateAgent;
     private readonly Action<string> uninstallAgent;
     private readonly Action<AcpAgentChoice, bool> saveAgentSettings;
+    private readonly Func<Exception, string> describeFailure;
     private readonly IReadOnlyDictionary<string, string?> currentSettings;
     private readonly CancellationTokenSource lifetime = new();
     private AcpAgentSettings? initialSettings;
@@ -35,7 +36,7 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
     public AcpAgentsPageViewModel(AiDescriptionPlugin plugin,
         IReadOnlyDictionary<string, string?> currentSettings)
         : this(plugin.GetAgentSettings, plugin.RefreshRegistryAsync, plugin.InstallAgentAsync,
-            plugin.UpdateAgentAsync, plugin.UninstallAgent, plugin.SaveAgentSettings, currentSettings)
+            plugin.UpdateAgentAsync, plugin.UninstallAgent, plugin.SaveAgentSettings, currentSettings, plugin.DescribeFailure)
     {
     }
 
@@ -45,7 +46,8 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
         Func<string, CancellationToken, Task<AcpAgentChoice>> updateAgent,
         Action<string> uninstallAgent,
         Action<AcpAgentChoice, bool> saveAgentSettings,
-        IReadOnlyDictionary<string, string?> currentSettings)
+        IReadOnlyDictionary<string, string?> currentSettings,
+        Func<Exception, string>? describeFailure = null)
     {
         this.readSettings = readSettings ?? throw new ArgumentNullException(nameof(readSettings));
         this.refreshRegistry = refreshRegistry ?? throw new ArgumentNullException(nameof(refreshRegistry));
@@ -54,6 +56,7 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
         this.uninstallAgent = uninstallAgent ?? throw new ArgumentNullException(nameof(uninstallAgent));
         this.saveAgentSettings = saveAgentSettings ?? throw new ArgumentNullException(nameof(saveAgentSettings));
         this.currentSettings = currentSettings ?? new Dictionary<string, string?>();
+        this.describeFailure = describeFailure ?? (static exception => exception.Message);
     }
 
     public ObservableCollection<AcpAgentChoice> AcpAgents { get; } = [];
@@ -141,7 +144,7 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
         catch (Exception exception) when (exception is InvalidOperationException or IOException
                                                or UnauthorizedAccessException or JsonException)
         {
-            AcpAlertMessage = LocalizationService.Current.Format(UiKeys.AcpSettingsSaveError, exception.Message);
+            AcpAlertMessage = LocalizationService.Current.Format(UiKeys.AcpSettingsSaveError, describeFailure(exception));
             return new PluginConfigurationResult { Success = false, Error = AcpAlertMessage };
         }
     }
@@ -185,7 +188,7 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
             exception is HttpRequestException or IOException or UnauthorizedAccessException
                 or InvalidOperationException or OperationCanceledException)
         {
-            AcpAlertMessage = LocalizationService.Current.Format(UiKeys.AcpRegistryDownloadError, exception.Message);
+            AcpAlertMessage = LocalizationService.Current.Format(UiKeys.AcpRegistryDownloadError, describeFailure(exception));
         }
     }
 
@@ -236,7 +239,7 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
             UnauthorizedAccessException or InvalidOperationException or OperationCanceledException or JsonException or
             ArgumentException or NotSupportedException or System.ComponentModel.Win32Exception)
         {
-            return LocalizationService.Current.Format(errorKey, exception.Message);
+            return LocalizationService.Current.Format(errorKey, describeFailure(exception));
         }
         finally
         {
@@ -283,7 +286,7 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
         catch (Exception exception) when (exception is InvalidOperationException or IOException
                                                or UnauthorizedAccessException or JsonException)
         {
-            AcpRegistryStatus = LocalizationService.Current.Format(UiKeys.AcpSettingsLoadError, exception.Message);
+            AcpRegistryStatus = LocalizationService.Current.Format(UiKeys.AcpSettingsLoadError, describeFailure(exception));
         }
     }
 

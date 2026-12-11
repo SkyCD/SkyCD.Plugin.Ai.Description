@@ -17,6 +17,7 @@ using SkyCD.SDK.Capabilities.Storage;
 using SkyCD.Plugin.Ai.Description.Exceptions;
 using SkyCD.Plugin.Ai.Description.Models;
 using SkyCD.Plugin.Ai.Description.Sources;
+using SkyCD.SDK.Localization;
 
 namespace SkyCD.Plugin.Ai.Description;
 
@@ -39,16 +40,19 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
 
     public string ImplementationName => "ACP agent";
 
-    public AiDescriptionPlugin(IPluginDatabaseService settingsStorage, ILogger logger, IHttpClient httpClient) : this(
+    private readonly ITranslationProvider? translations;
+
+    public AiDescriptionPlugin(IPluginDatabaseService settingsStorage, ILogger logger, IHttpClient httpClient,
+        ITranslationProvider? translations = null) : this(
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SkyCD", "ai-descriptions.json"),
-        null, httpClient, settingsStorage, logger)
+        null, httpClient, settingsStorage, logger, translations)
     {
     }
 
     internal AiDescriptionPlugin(string configurationPath,
         Func<DescriptionAgentOptions, DescriptionContext, CancellationToken, Task<GeneratedDescription>>? generate,
         IHttpClient httpClient,
-        IPluginDatabaseService settingsStorage, ILogger? logger = null)
+        IPluginDatabaseService settingsStorage, ILogger? logger = null, ITranslationProvider? translations = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(configurationPath);
         ArgumentNullException.ThrowIfNull(httpClient);
@@ -61,6 +65,24 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
         this.generate = generate;
         this.httpClient = httpClient;
         service = new AcpDescriptionService(logger);
+        this.translations = translations;
+    }
+
+    internal string DescribeFailure(Exception exception)
+    {
+        if (translations is null)
+        {
+            return exception.Message;
+        }
+
+        var path = exception switch
+        {
+            RegistryDownloadDirectoryNotWritableException download => download.Directory,
+            RegistryCacheDirectoryNotWritableException cache => cache.Directory,
+            _ => null
+        };
+        return (path is null ? translations.FindExceptionTranslation(exception)
+            : translations.FindExceptionTranslation(exception, path)) ?? exception.Message;
     }
 
     private static void TryMigrateLegacySettings(string configurationPath, AppStorageDescriptionSettingsStore appStore)
