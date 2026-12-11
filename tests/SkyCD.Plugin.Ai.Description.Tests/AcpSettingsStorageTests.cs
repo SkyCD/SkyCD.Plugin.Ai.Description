@@ -98,7 +98,7 @@ public sealed class AcpSettingsStorageTests : IDisposable
         var plugin = CreatePlugin(storage);
         storage.Collection.OnUpsert = () => throw new UnauthorizedAccessException("denied C:\\Users\\secret");
 
-        var exception = Assert.Throws<DescriptionAgentException>(() =>
+        var exception = Assert.ThrowsAny<DescriptionAgentException>(() =>
             plugin.SaveAgentSettings(new AcpAgentChoice("Agent", Executable(), ["--acp"])));
 
         Assert.Contains("could not be saved", exception.Message, StringComparison.Ordinal);

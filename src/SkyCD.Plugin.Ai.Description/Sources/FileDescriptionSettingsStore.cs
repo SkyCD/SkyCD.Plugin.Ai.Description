@@ -19,9 +19,9 @@ internal sealed class FileDescriptionSettingsStore(string path)
     {
         var info = new FileInfo(path);
         if (!info.Exists) return null;
-        if (info.Length > MaximumBytes) throw new DescriptionAgentException("configuration exceeds 64 KiB");
+        if (info.Length > MaximumBytes) throw new DescriptionConfigurationTooLargeException();
         var options = JsonSerializer.Deserialize<DescriptionAgentOptions>(File.ReadAllText(path), ReadOptions)
-            ?? throw new DescriptionAgentException("configuration is invalid");
+            ?? throw new InvalidDescriptionConfigurationException();
         return options with { Arguments = options.Arguments ?? [] };
     }
 }

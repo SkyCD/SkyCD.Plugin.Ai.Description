@@ -121,7 +121,7 @@ public sealed class AcpDescriptionTests
             Assert.Equal(new Uri(path).AbsoluteUri, attachment.GetProperty("uri").GetString());
             Assert.Equal("original.bin", attachment.GetProperty("name").GetString());
             var denied = string.Join('\n', Initialization(), Session(), OriginalRead(path + ".other"), Chunk("Original"), Completed()) + "\n";
-            await Assert.ThrowsAsync<DescriptionAgentException>(() => new AcpDescriptionClient(new StringReader(denied),
+            await Assert.ThrowsAnyAsync<DescriptionAgentException>(() => new AcpDescriptionClient(new StringReader(denied),
                 new StringWriter(), 100).DescribeAsync(Options, context, "/empty", CancellationToken.None));
         }
     }
@@ -147,7 +147,7 @@ public sealed class AcpDescriptionTests
         Assert.Contains("\"type\":\"image\"", writer.ToString());
         Assert.Equal("content-based AI description", result.Origin);
         var metadata = Context(new DescriptionContextPart("filename", "text/plain", "report.pdf"));
-        await Assert.ThrowsAsync<DescriptionAgentException>(() => new AcpDescriptionClient(new StringReader(Initialization() + "\n"), new StringWriter(), 100)
+        await Assert.ThrowsAnyAsync<DescriptionAgentException>(() => new AcpDescriptionClient(new StringReader(Initialization() + "\n"), new StringWriter(), 100)
             .DescribeAsync(Options, metadata, "/empty", default));
         result = await new AcpDescriptionClient(new StringReader(string.Join('\n', Initialization(), Session(), Chunk("Inferred"), Completed()) + "\n"), new StringWriter(), 100)
             .DescribeAsync(Options with { AllowMetadataOnlyInference = true }, metadata, "/empty", default);
@@ -209,7 +209,7 @@ public sealed class AcpDescriptionTests
             Assert.Equal(releaseVersion, result.PluginVersion);
             Assert.StartsWith(options.PromptVersion + ":", result.PromptVersion);
         }
-        else await Assert.ThrowsAsync<DescriptionAgentException>(() => generation);
+        else await Assert.ThrowsAnyAsync<DescriptionAgentException>(() => generation);
         var workingDirectory = await File.ReadAllTextAsync(workingDirectoryRecord);
         Assert.StartsWith("skycd-description-", Path.GetFileName(workingDirectory), StringComparison.Ordinal);
         Assert.False(Directory.Exists(workingDirectory), $"ACP session directory still exists: {workingDirectory}");
@@ -231,7 +231,7 @@ public sealed class AcpDescriptionTests
         Assert.Equal("A concise cached-content description.",
             await new AcpDescriptionService().GenerateContentAsync(options, request, CancellationToken.None));
 
-        var exception = await Assert.ThrowsAsync<DescriptionAgentException>(() =>
+        var exception = await Assert.ThrowsAnyAsync<DescriptionAgentException>(() =>
             new AcpDescriptionService().GenerateContentAsync(options,
                 request with { Input = [new AiContent.Binary("audio/wav", new byte[] { 1, 2, 3 })] },
                 CancellationToken.None));
@@ -249,14 +249,14 @@ public sealed class AcpDescriptionTests
         var plugin = AcpPluginFixture.Create(path, (_, _, _) =>
         {
             calls++;
-            throw new DescriptionAgentException("fake provider failure");
+            throw new TestDescriptionAgentException("fake provider failure");
         }, settingsStorage: storage);
-        await Assert.ThrowsAsync<DescriptionAgentException>(() => plugin.GenerateAsync(Context(), default));
+        await Assert.ThrowsAnyAsync<DescriptionAgentException>(() => plugin.GenerateAsync(Context(), default));
         Assert.Equal(0, calls);
         var configured = new DescriptionAgentOptions { Enabled = true, Executable = Environment.ProcessPath!, Sources = new(Text: true) };
         new AppStorageDescriptionSettingsStore(storage.Collection).Save(configured);
         var original = storage.Collection.Get(AppStorageDescriptionSettingsStore.DocumentId);
-        await Assert.ThrowsAsync<DescriptionAgentException>(() => plugin.GenerateAsync(Context(), default));
+        await Assert.ThrowsAnyAsync<DescriptionAgentException>(() => plugin.GenerateAsync(Context(), default));
         Assert.Equal(1, calls);
         Assert.Same(original, storage.Collection.Get(AppStorageDescriptionSettingsStore.DocumentId));
     }
@@ -271,7 +271,7 @@ public sealed class AcpDescriptionTests
         Assert.Equal("metadata-only AI inference", result.Origin);
         using var prompt = JsonDocument.Parse(writer.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries)[2]);
         Assert.DoesNotContain(prompt.RootElement.GetProperty("params").GetProperty("prompt").EnumerateArray(), part => part.GetProperty("type").GetString() == "audio");
-        await Assert.ThrowsAsync<DescriptionAgentException>(() => new AcpDescriptionClient(new StringReader(string.Join('\n', Initialization(), Session()) + "\n"), new StringWriter(), 100)
+        await Assert.ThrowsAnyAsync<DescriptionAgentException>(() => new AcpDescriptionClient(new StringReader(string.Join('\n', Initialization(), Session()) + "\n"), new StringWriter(), 100)
             .DescribeAsync(Options with { Model = "not-advertised" }, Context(new DescriptionContextPart("content-text", "text/plain", "text")), "/empty", default));
     }
 
@@ -332,7 +332,7 @@ public sealed class AcpDescriptionTests
             }
         }) + "\n";
         var writer = new StringWriter();
-        var terminalException = await Assert.ThrowsAsync<DescriptionAgentException>(() => new AcpDescriptionClient(new StringReader(terminal), writer, 100)
+        var terminalException = await Assert.ThrowsAnyAsync<DescriptionAgentException>(() => new AcpDescriptionClient(new StringReader(terminal), writer, 100)
             .DescribeAsync(Options with { AuthMethodId = "terminal-login" },
                 Context(new DescriptionContextPart("content-text", "text/plain", "text")), "/empty", default));
         Assert.Contains("terminal", terminalException.Message);
@@ -350,7 +350,7 @@ public sealed class AcpDescriptionTests
                 }
             }),
             Json(new { jsonrpc = "2.0", id = 2, error = new { code = -32000, message = "secret-token" } })) + "\n";
-        var exception = await Assert.ThrowsAsync<DescriptionAgentException>(() => new AcpDescriptionClient(new StringReader(required), new StringWriter(), 100)
+        var exception = await Assert.ThrowsAnyAsync<DescriptionAgentException>(() => new AcpDescriptionClient(new StringReader(required), new StringWriter(), 100)
             .DescribeAsync(Options, Context(new DescriptionContextPart("content-text", "text/plain", "text")), "/empty", default));
         Assert.Contains("agent-login", exception.Message);
         Assert.DoesNotContain("secret-token", exception.Message);
@@ -511,7 +511,7 @@ public sealed class AcpDescriptionTests
         if (enabled)
             await plugin.GenerateAsync(Context(), default);
         else
-            await Assert.ThrowsAsync<DescriptionAgentException>(() => plugin.GenerateAsync(Context(), default));
+            await Assert.ThrowsAnyAsync<DescriptionAgentException>(() => plugin.GenerateAsync(Context(), default));
         Assert.Equal(enabled ? 1 : 0, calls);
     }
 
@@ -556,8 +556,8 @@ public sealed class AcpDescriptionTests
         Assert.True(agent.CanInstall);
         Assert.False(agent.CanUpdate);
         Assert.False(agent.IsManaged);
-        await Assert.ThrowsAsync<DescriptionAgentException>(() => plugin.UpdateAgentAsync(agent.RegistryId!, CancellationToken.None));
-        Assert.Throws<DescriptionAgentException>(() => plugin.UninstallAgent(agent.RegistryId!));
+        await Assert.ThrowsAnyAsync<DescriptionAgentException>(() => plugin.UpdateAgentAsync(agent.RegistryId!, CancellationToken.None));
+        Assert.ThrowsAny<DescriptionAgentException>(() => plugin.UninstallAgent(agent.RegistryId!));
         Assert.Equal(executableName, agent.ExpectedExecutable);
         Assert.Null(page.AcpCardAgent);
         var loadingLabel = page.AcpLoadingLabel;
@@ -654,7 +654,7 @@ public sealed class AcpDescriptionTests
         Assert.Equal(existing, original is not null);
         foreach (var argument in new[] { new string('a', 70000), new string('漢', 12000) })
         {
-            var exception = Assert.Throws<DescriptionAgentException>(() =>
+            var exception = Assert.ThrowsAny<DescriptionAgentException>(() =>
                 plugin.SaveAgentSettings(choice with { Arguments = [argument] }));
             Assert.Contains("64 KiB", exception.Message);
             Assert.Equal(original, ReadStoredSettings());
@@ -668,7 +668,7 @@ public sealed class AcpDescriptionTests
         Assert.Equal(65536, System.Text.Encoding.UTF8.GetByteCount(ReadStoredSettings()!));
         Assert.Equal(largestArgument, Assert.Single(plugin.GetAgentSettings().SelectedAgent!.Arguments));
         var atLimit = ReadStoredSettings();
-        Assert.Throws<DescriptionAgentException>(() =>
+        Assert.ThrowsAny<DescriptionAgentException>(() =>
             plugin.SaveAgentSettings(choice with { Arguments = [largestArgument + "a"] }));
         Assert.Equal(atLimit, ReadStoredSettings());
         Assert.False(File.Exists(configuration));
@@ -690,3 +690,5 @@ public sealed class AcpDescriptionTests
         }
     }
 }
+
+file sealed class TestDescriptionAgentException(string reason) : DescriptionAgentException(reason);

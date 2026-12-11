@@ -28,14 +28,14 @@ public sealed record DescriptionAgentOptions
 
     public void Validate()
     {
-        if (!Enabled) throw new DescriptionAgentException("generation is disabled; enable the configured ACP agent explicitly");
+        if (!Enabled) throw new DescriptionGenerationDisabledException();
         ValidateSettings();
     }
 
     internal void ValidateSettings()
     {
         if (string.IsNullOrWhiteSpace(Executable) || !System.IO.Path.IsPathFullyQualified(Executable) || !System.IO.File.Exists(Executable))
-            throw new DescriptionAgentException("configure an absolute path to an installed ACP executable");
+            throw new AcpExecutablePathNotAbsoluteException();
         if (Prompt is null || Sources is null || Arguments is null || Environment is null
             || Arguments.Count > 128 || Environment.Count > 64
             || MaxOutputCharacters is < 1 or > 8000 || TimeoutSeconds is < 1 or > 300
@@ -43,6 +43,6 @@ public sealed record DescriptionAgentOptions
             || Model?.Length > 256 || AuthMethodId?.Length > 128
             || string.IsNullOrWhiteSpace(Language) || Language.Length > 100
             || ProcessingDestination is not ("unknown" or "local-inference" or "cloud"))
-            throw new DescriptionAgentException("invalid language, prompt, destination or generation limits in configuration");
+            throw new InvalidDescriptionConfigurationValuesException();
     }
 }

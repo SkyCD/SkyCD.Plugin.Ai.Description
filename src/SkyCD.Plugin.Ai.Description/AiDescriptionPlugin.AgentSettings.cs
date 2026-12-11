@@ -41,20 +41,19 @@ public sealed partial class AiDescriptionPlugin
                     while ((count = await source.ReadAsync(buffer, deadline.Token)) > 0)
                     {
                         if (file.Length + count > AcpAgentRegistry.MaximumBytes)
-                            throw new AcpRegistryException("download exceeds the 8 MiB limit");
+                            throw new RegistryDownloadTooLargeException();
                         await file.WriteAsync(buffer.AsMemory(0, count), deadline.Token);
                     }
                 }
 
                 registry = AcpAgentRegistry.Load(temporaryPath);
                 if (registry.Agents.Count == 0)
-                    throw new AcpRegistryException("download contains no supported agents");
+                    throw new EmptyAgentRegistryException();
                 cancellationToken.ThrowIfCancellationRequested();
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                throw new AcpRegistryException(
-                    $"the ACP registry download directory '{downloadFolder}' is not writable: {exception.Message}");
+                throw new RegistryDownloadDirectoryNotWritableException(downloadFolder, exception.Message);
             }
 
             // The validated download is published to the cache. Across volumes File.Move falls
@@ -67,8 +66,7 @@ public sealed partial class AiDescriptionPlugin
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                throw new AcpRegistryException(
-                    $"the ACP registry cache directory '{directory}' is not writable: {exception.Message}");
+                throw new RegistryCacheDirectoryNotWritableException(directory, exception.Message);
             }
 
             try
@@ -162,13 +160,13 @@ public sealed partial class AiDescriptionPlugin
             if (agent.Executable is { } executable)
             {
                 if (!Path.IsPathFullyQualified(executable) || !File.Exists(executable))
-                    throw new DescriptionAgentException("select an installed ACP executable");
+                    throw new AcpExecutableNotSelectedException();
                 if (!SameExecutable(executable, options.Executable) || !agent.Arguments.SequenceEqual(options.Arguments)
                     || !string.Equals(agent.Name, options.AgentName, StringComparison.Ordinal)
                     || !string.Equals(agent.RegistryId, options.RegistryId, StringComparison.Ordinal))
                 {
                     if (!IsExecutable(executable))
-                        throw new DescriptionAgentException("the selected ACP file is not executable");
+                        throw new AcpFileNotExecutableException();
                     options = options with
                     {
                         AgentName = agent.Name,
@@ -184,7 +182,7 @@ public sealed partial class AiDescriptionPlugin
             }
             else
             {
-                throw new DescriptionAgentException("select an installed ACP executable");
+                throw new AcpExecutableNotSelectedException();
             }
 
             if (activate) options = options with { Enabled = true };

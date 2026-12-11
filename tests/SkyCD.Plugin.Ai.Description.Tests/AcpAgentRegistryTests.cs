@@ -85,16 +85,16 @@ public sealed class AcpAgentRegistryTests
         using var workspace = new TestWorkspace();
         var path = workspace.GetPath(AcpAgentRegistry.FileName);
         File.WriteAllText(path, content);
-        Assert.Throws<AcpRegistryException>(() => AcpAgentRegistry.Load(path));
+        Assert.ThrowsAny<AcpRegistryException>(() => AcpAgentRegistry.Load(path));
     }
 
     [Fact]
     public void MissingAndOversizedCachesAreReported()
     {
         using var workspace = new TestWorkspace();
-        Assert.Throws<AcpRegistryException>(() => AcpAgentRegistry.Load(workspace.GetPath("missing.json")));
+        Assert.ThrowsAny<AcpRegistryException>(() => AcpAgentRegistry.Load(workspace.GetPath("missing.json")));
         var path = workspace.GetPath(AcpAgentRegistry.FileName);
         using (var stream = File.Create(path)) stream.SetLength(AcpAgentRegistry.MaximumBytes + 1);
-        Assert.Throws<AcpRegistryException>(() => AcpAgentRegistry.Load(path));
+        Assert.ThrowsAny<AcpRegistryException>(() => AcpAgentRegistry.Load(path));
     }
 }
