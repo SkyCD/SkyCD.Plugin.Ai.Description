@@ -77,13 +77,6 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
         }
     }
 
-    public MediaMetadataSchema Schema => new("skycd.ai-description.metadata", 1,
-        [
-            "AiDescription", "AiDescriptionAgent", "AiDescriptionModel", "AiDescriptionPromptVersion",
-            "AiDescriptionLanguage", "AiDescriptionOrigin", "AiDescriptionProcessingDestination",
-            "AiDescriptionContextFingerprint", "AiDescriptionSourceFingerprint"
-        ]);
-
     public async Task<GeneratedDescription> GenerateAsync(DescriptionContext context, CancellationToken cancellationToken)
     {
         var options = await LoadOptionsAsync(cancellationToken);
