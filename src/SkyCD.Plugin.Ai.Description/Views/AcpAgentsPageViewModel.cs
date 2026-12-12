@@ -308,9 +308,9 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
             if (operation == AcpAgentOperation.Uninstall)
                 await Task.Run(() => uninstallAgent(id), cancellationToken);
             else if (operation == AcpAgentOperation.Update)
-                installed = await updateAgent(id, cancellationToken);
+                installed = await Task.Run(() => updateAgent(id, cancellationToken), cancellationToken);
             else
-                installed = await installAgent(id, cancellationToken);
+                installed = await Task.Run(() => installAgent(id, cancellationToken), cancellationToken);
 
             if (wasPending) explicitlySelectedAcpAgent = false;
             await ReadAcpSettingsAsync(preserveSelection: true, cancellationToken, replacedRegistryId: id);

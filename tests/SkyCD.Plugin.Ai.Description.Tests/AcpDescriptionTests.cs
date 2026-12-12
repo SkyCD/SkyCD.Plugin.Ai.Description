@@ -607,14 +607,29 @@ public sealed class AcpDescriptionTests
         Assert.Equal(executableName, agent.ExpectedExecutable);
         Assert.Null(page.AcpCardAgent);
         var loadingLabel = page.AcpLoadingLabel;
+        var uiContext = new SynchronizationContext();
         handler.OnRequest = () =>
         {
+            Assert.NotSame(uiContext, SynchronizationContext.Current);
             Assert.True(page.IsAcpLoading);
             Assert.Contains(agent.Name, page.AcpLoadingLabel);
             Assert.NotEqual(loadingLabel, page.AcpLoadingLabel);
         };
 
-        var error = await page.InstallAcpAgentAsync(agent, CancellationToken.None);
+        // Model the UI context during the initial call, where synchronous installer work could block it.
+        var previousContext = SynchronizationContext.Current;
+        Task<string?> installation;
+        SynchronizationContext.SetSynchronizationContext(uiContext);
+        try
+        {
+            installation = page.InstallAcpAgentAsync(agent, CancellationToken.None);
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previousContext);
+        }
+
+        var error = await installation;
 
         Assert.False(page.IsAcpLoading);
         Assert.Equal(loadingLabel, page.AcpLoadingLabel);
