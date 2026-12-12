@@ -12,6 +12,8 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using SharpCompressException = SharpCompress.Common.SharpCompressException;
+using SharpCompress.Compressors.BZip2;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.Plugin.Ai.Description.Exceptions;
 using SkyCD.Plugin.Ai.Description.Models;
@@ -307,7 +309,14 @@ public sealed partial class AiDescriptionPlugin
         var payload = Path.Combine(directory, "payload");
         Directory.CreateDirectory(payload);
         var expectedPath = SafeChildPath(payload, agent.BinaryCommand!);
-        await Task.Run(() => ExtractAgent(archive, payload, expectedPath, timeout.Token), timeout.Token);
+        try
+        {
+            await Task.Run(() => ExtractAgent(archive, payload, expectedPath, timeout.Token), timeout.Token);
+        }
+        catch (SharpCompressException exception)
+        {
+            throw new InvalidDataException("The bzip2 agent archive could not be decoded.", exception);
+        }
         File.Delete(archive);
         if (!File.Exists(expectedPath))
             throw new MissingAgentArchiveBinaryException(agent.BinaryCommand);
@@ -331,6 +340,10 @@ public sealed partial class AiDescriptionPlugin
                 throw new ExtractedAgentSizeLimitExceededException();
             total += length;
         }
+
+        var isGzip = bytes >= 2 && signature[0] == 31 && signature[1] == 139;
+        var isBzip2 = bytes == 4 && signature[0] == 'B' && signature[1] == 'Z' &&
+            signature[2] == 'h' && signature[3] is >= (byte)'1' and <= (byte)'9';
 
         if (bytes == 4 && signature[0] == 'P' && signature[1] == 'K')
         {
@@ -361,10 +374,12 @@ public sealed partial class AiDescriptionPlugin
                 }
             }
         }
-        else if (bytes >= 2 && signature[0] == 31 && signature[1] == 139)
+        else if (isGzip || isBzip2)
         {
-            using var gzip = new GZipStream(source, CompressionMode.Decompress);
-            using var tar = new TarReader(gzip);
+            using Stream decompressed = isGzip
+                ? new GZipStream(source, CompressionMode.Decompress)
+                : BZip2Stream.Create(source, SharpCompress.Compressors.CompressionMode.Decompress, decompressConcatenated: true);
+            using var tar = new TarReader(decompressed);
             while (tar.GetNextEntry() is { } entry)
             {
                 CheckEntry(entry.Length);
