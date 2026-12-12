@@ -60,8 +60,10 @@ public sealed class AcpDescriptionTests
         return page;
     }
 
-    [Fact]
-    public async Task PyPiAgentRejectsAnUnverifiedUvDownloadAndCanRetry()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PyPiAgentRequiresAVerifiableUvArchiveAndCanRetry(bool hasDigest)
     {
         if (AcpAgentRegistry.PlatformKey() is null) return;
 
@@ -71,30 +73,54 @@ public sealed class AcpDescriptionTests
             {"version":"1.0.0","agents":[{"id":"test-pypi-agent","name":"Test PyPI Agent","version":"1.0.0",
             "distribution":{"uvx":{"package":"test-pypi-agent==1.0.0","args":["--acp"]}}}]}
             """);
-        var handler = new UnverifiedUvDownload();
+        var handler = new UnverifiedUvDownload(hasDigest);
         var plugin = AcpPluginFixture.Create(Path.Combine(workspace.Root, "settings.json"), null, handler);
 
         for (var attempt = 0; attempt < 2; attempt++)
         {
-            await Assert.ThrowsAsync<AgentChecksumMismatchException>(
-                () => plugin.InstallAgentAsync("test-pypi-agent", CancellationToken.None));
+            if (hasDigest)
+                await Assert.ThrowsAsync<AgentChecksumMismatchException>(
+                    () => plugin.InstallAgentAsync("test-pypi-agent", CancellationToken.None));
+            else
+                await Assert.ThrowsAsync<InvalidPrivateUvReleaseException>(
+                    () => plugin.InstallAgentAsync("test-pypi-agent", CancellationToken.None));
         }
 
-        Assert.Equal(2, handler.RequestCount);
-        Assert.Empty(Directory.GetFiles(Path.Combine(workspace.Root, "acp-python"), "*", SearchOption.AllDirectories));
+        Assert.Equal(2, handler.ReleaseRequestCount);
+        Assert.Equal(hasDigest ? 2 : 0, handler.ArchiveRequestCount);
+        var runtime = Path.Combine(workspace.Root, "acp-python");
+        if (Directory.Exists(runtime))
+            Assert.Empty(Directory.GetFiles(runtime, "*", SearchOption.AllDirectories));
         Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(workspace.Root, "acp-agents")));
     }
 
-    private sealed class UnverifiedUvDownload : IHttpClient
+    private sealed class UnverifiedUvDownload(bool hasDigest) : IHttpClient
     {
-        public int RequestCount { get; private set; }
+        private static readonly string[] ArchiveNames =
+        [
+            "uv-aarch64-apple-darwin.tar.gz", "uv-x86_64-apple-darwin.tar.gz",
+            "uv-aarch64-unknown-linux-musl.tar.gz", "uv-x86_64-unknown-linux-musl.tar.gz",
+            "uv-aarch64-pc-windows-msvc.zip", "uv-x86_64-pc-windows-msvc.zip"
+        ];
+
+        public int ReleaseRequestCount { get; private set; }
+        public int ArchiveRequestCount { get; private set; }
 
         public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken,
             TimeSpan minimumRequestInterval = default)
         {
-            RequestCount++;
             Assert.Equal(HttpMethod.Get, request.Method);
-            Assert.StartsWith("https://github.com/astral-sh/uv/releases/download/", request.RequestUri!.AbsoluteUri);
+            var uri = request.RequestUri!;
+            if (uri.AbsoluteUri == "https://api.github.com/repos/astral-sh/uv/releases/latest")
+            {
+                ReleaseRequestCount++;
+                var digest = hasDigest ? "sha256:" + Convert.ToHexString(SHA256.HashData([43])) : null;
+                var release = new { tag_name = "9.8.7", assets = ArchiveNames.Select(name => new { name, digest }) };
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Json(release)) });
+            }
+
+            ArchiveRequestCount++;
+            Assert.Contains(uri.AbsoluteUri, ArchiveNames.Select(name => "https://github.com/astral-sh/uv/releases/download/9.8.7/" + name));
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([42]) });
         }
     }

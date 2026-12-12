@@ -36,6 +36,7 @@ exceptions:
             forbidden_description_tool_call_exception: "The ACP agent tried to use a tool that is unavailable during description generation."
             generation_agent_not_configured_exception: "The selected ACP agent is no longer configured for generation."
             incomplete_agent_description_exception: "The ACP agent did not complete the description."
+            invalid_private_uv_release_exception: "The latest uv release does not provide a verifiable archive for this platform."
             invalid_acp_envelope_exception: "The agent returned an invalid ACP message."
             invalid_description_configuration_exception: "The ACP configuration is invalid."
             invalid_description_configuration_values_exception: "Check the language, prompt, destination, and generation limits in the ACP settings."

@@ -36,6 +36,7 @@ exceptions:
             forbidden_description_tool_call_exception: "ACP agentas bandė naudoti priemonę, kuri generuojant aprašus nepasiekiama."
             generation_agent_not_configured_exception: "Pasirinktas ACP agentas nebesukonfigūruotas generavimui."
             incomplete_agent_description_exception: "ACP agentas nebaigė kurti aprašo."
+            invalid_private_uv_release_exception: "Naujausiame „uv“ leidime nėra patikrinamo archyvo šiai platformai."
             invalid_acp_envelope_exception: "Agentas grąžino netinkamą ACP pranešimą."
             invalid_description_configuration_exception: "ACP konfigūracija netinkama."
             invalid_description_configuration_values_exception: "Patikrinkite ACP nuostatose nurodytą kalbą, raginimą, paskirties vietą ir generavimo ribas."

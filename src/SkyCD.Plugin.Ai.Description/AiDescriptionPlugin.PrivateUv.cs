@@ -1,5 +1,10 @@
 using System;
 using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Ai.Description.Exceptions;
@@ -9,33 +14,44 @@ namespace SkyCD.Plugin.Ai.Description;
 
 public sealed partial class AiDescriptionPlugin
 {
-    private const string PrivateUvVersion = "0.13.15";
+    private const string LatestUvReleaseUrl = "https://api.github.com/repos/astral-sh/uv/releases/latest";
+    private const int MaxUvReleaseMetadataBytes = 512 * 1024;
+    private static readonly Regex UvReleaseTag = new(@"\Av?[0-9]+\.[0-9]+\.[0-9]+\z");
+    private static readonly Regex UvAssetDigest = new(@"\Asha256:[0-9a-fA-F]{64}\z");
+
+    private sealed record UvRelease(
+        [property: JsonPropertyName("tag_name")] string? Tag,
+        [property: JsonPropertyName("assets")] UvReleaseAsset?[]? Assets);
+
+    private sealed record UvReleaseAsset(
+        [property: JsonPropertyName("name")] string? Name,
+        [property: JsonPropertyName("digest")] string? Digest);
 
     private async Task<string> GetPrivateUvAsync(string runtimeRoot, CancellationToken cancellationToken)
     {
-        // SHA-256 digests are from the pinned Astral release assets.
-        var (target, checksum) = AcpAgentRegistry.PlatformKey() switch
+        var target = AcpAgentRegistry.PlatformKey() switch
         {
-            "darwin-aarch64" => ("aarch64-apple-darwin", "fd5de59c5e2bb987ee79ecfc4176973a0ad0befa8a8833e2dbf09a17678a6c21"),
-            "darwin-x86_64" => ("x86_64-apple-darwin", "75e3ab5a3697d6dcc63c1a164d22e1737b7f3d14f81ee0a139eae6727f95def5"),
-            "linux-aarch64" => ("aarch64-unknown-linux-musl", "eab6756903bfbaf27015064efa62cf673666824af90cae099f5ba309005fd133"),
-            "linux-x86_64" => ("x86_64-unknown-linux-musl", "9312d81a64fc84137f4dadcd7159dbe5d646abb5d1d409a7f3c5a3ba2f6eed3b"),
-            "windows-aarch64" => ("aarch64-pc-windows-msvc", "3992b7145b046670430ef0b7797c6df30072f934c944cc3cd0ef67630eef2055"),
-            "windows-x86_64" => ("x86_64-pc-windows-msvc", "acd56d3aa1f34368c52f7f5d3230abdf3e17f43247c396c0096821f5219b5c6c"),
+            "darwin-aarch64" => "aarch64-apple-darwin",
+            "darwin-x86_64" => "x86_64-apple-darwin",
+            "linux-aarch64" => "aarch64-unknown-linux-musl",
+            "linux-x86_64" => "x86_64-unknown-linux-musl",
+            "windows-aarch64" => "aarch64-pc-windows-msvc",
+            "windows-x86_64" => "x86_64-pc-windows-msvc",
             _ => throw new UnsupportedPrivateUvPlatformException()
         };
         var executableName = OperatingSystem.IsWindows() ? "uv.exe" : "uv";
-        var destination = Path.Combine(runtimeRoot, $"uv-{PrivateUvVersion}-{target}");
+        var destination = Path.Combine(runtimeRoot, $"uv-{target}");
         var executable = Path.Combine(destination, executableName);
         if (File.Exists(executable) && IsExecutable(executable)) return executable;
+
+        var archiveName = OperatingSystem.IsWindows() ? $"uv-{target}.zip" : $"uv-{target}.tar.gz";
+        var (uri, checksum) = await GetUvAssetAsync(archiveName, cancellationToken);
 
         Directory.CreateDirectory(destination);
         var staging = Directory.CreateDirectory(Path.Combine(destination, Guid.NewGuid().ToString("N")));
         try
         {
-            var archiveName = OperatingSystem.IsWindows() ? $"uv-{target}.zip" : $"uv-{target}.tar.gz";
             var command = OperatingSystem.IsWindows() ? executableName : $"uv-{target}/{executableName}";
-            var uri = new Uri($"https://github.com/astral-sh/uv/releases/download/{PrivateUvVersion}/{archiveName}");
 
             var stagedExecutable = await DownloadAndExtractExecutableAsync(uri, checksum, command, staging.FullName, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
@@ -45,7 +61,7 @@ public sealed partial class AiDescriptionPlugin
             }
             catch (IOException) when (File.Exists(executable) && IsExecutable(executable))
             {
-                // A concurrent install published the same release.
+                // A concurrent install provisioned the runtime.
             }
 
             return executable;
@@ -54,5 +70,39 @@ public sealed partial class AiDescriptionPlugin
         {
             TryDeleteInstallDirectory(staging.FullName);
         }
+    }
+
+    private async Task<(Uri Uri, string Checksum)> GetUvAssetAsync(string archiveName, CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+        using var request = new HttpRequestMessage(HttpMethod.Get, LatestUvReleaseUrl);
+        request.Headers.UserAgent.ParseAdd("SkyCD");
+        request.Headers.Accept.ParseAdd("application/vnd.github+json");
+
+        using var response = await httpClient.SendAsync(request, timeout.Token);
+        response.EnsureSuccessStatusCode();
+        await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token);
+        var buffer = new byte[MaxUvReleaseMetadataBytes + 1];
+        var length = await stream.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, cancellationToken: timeout.Token);
+        if (length > MaxUvReleaseMetadataBytes) throw new InvalidPrivateUvReleaseException();
+
+        UvRelease? release;
+        try
+        {
+            release = JsonSerializer.Deserialize<UvRelease>(buffer.AsSpan(0, length));
+        }
+        catch (JsonException)
+        {
+            throw new InvalidPrivateUvReleaseException();
+        }
+
+        if (release?.Tag is not { } tag || !UvReleaseTag.IsMatch(tag) ||
+            release.Assets?.FirstOrDefault(asset => asset?.Name == archiveName)?.Digest is not { } digest ||
+            !UvAssetDigest.IsMatch(digest))
+            throw new InvalidPrivateUvReleaseException();
+
+        var uri = new Uri($"https://github.com/astral-sh/uv/releases/download/{tag}/{archiveName}");
+        return (uri, digest["sha256:".Length..]);
     }
 }
