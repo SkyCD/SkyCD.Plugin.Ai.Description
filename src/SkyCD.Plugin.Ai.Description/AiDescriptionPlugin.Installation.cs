@@ -24,8 +24,8 @@ namespace SkyCD.Plugin.Ai.Description;
 public sealed partial class AiDescriptionPlugin
 {
     private const long MaxAgentBytes = 1024L * 1024 * 1024;
-    private static readonly Regex NpmSpec = new(@"\A(?<name>(?:@[a-z0-9_.-]+/)?[a-z0-9][a-z0-9_.-]*)@[0-9][a-zA-Z0-9.+-]*\z");
-    private static readonly Regex UvSpec = new(@"\A(?<name>[a-zA-Z0-9][a-zA-Z0-9_.-]*)(?:==|@)(?<version>[0-9][a-zA-Z0-9.+-]*)\z");
+    private static readonly Regex NpmSpec = new(@"\A(?<name>(?:@[a-z0-9_.-]+/)?[a-z0-9][a-z0-9_.-]*)(?:@[0-9][a-zA-Z0-9.+-]*)?\z");
+    private static readonly Regex UvSpec = new(@"\A(?<name>[a-zA-Z0-9][a-zA-Z0-9_.-]*)(?:(?:==|@)(?<version>[0-9][a-zA-Z0-9.+-]*))?\z");
 
     private sealed record ManagedLaunch(string Directory, string EntryPoint, bool UsesNode, IReadOnlyList<string> Arguments)
     {
@@ -462,7 +462,9 @@ public sealed partial class AiDescriptionPlugin
         var start = new ProcessStartInfo(uv) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = directory };
         start.Environment["UV_TOOL_DIR"] = Path.Combine(directory, "tools");
         start.Environment["UV_TOOL_BIN_DIR"] = scripts;
-        foreach (var argument in new[] { "tool", "install", "--no-config", "--", package + "==" + match.Groups["version"].Value })
+        var version = match.Groups["version"];
+        var requirement = version.Success ? $"{package}=={version.Value}" : package;
+        foreach (var argument in new[] { "tool", "install", "--no-config", "--", requirement })
             start.ArgumentList.Add(argument);
         await RunInstallerAsync(start, "uv", cancellationToken);
         var executable = FindExecutable(package, [scripts]);
