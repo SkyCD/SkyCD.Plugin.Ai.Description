@@ -45,6 +45,7 @@
     </UserControl.Styles>
 
     <UserControl.Resources>
+        <views:AcpAgentLoginLabelConverter x:Key="AcpAgentLoginLabelConverter" />
         <views:AcpAgentIconConverter x:Key="AcpAgentIconConverter" />
         <views:AcpAgentSelectionConverter x:Key="AcpAgentSelectionConverter" />
         <ItemsPanelTemplate x:Key="AcpAgentCardsPanel">
@@ -92,8 +93,13 @@
                                     Click="OnSelectAcpAgentClicked" />
                             <Button IsVisible="{Binding IsInstalled}" Click="OnLoginClicked">
                                 <Button.Content>
-                                    <ReflectionBinding Path="DataContext.LoginLabel"
-                                                       RelativeSource="{RelativeSource FindAncestor, AncestorType={x:Type UserControl}}" />
+                                    <MultiBinding Converter="{StaticResource AcpAgentLoginLabelConverter}">
+                                        <Binding />
+                                        <ReflectionBinding Path="DataContext.LoginButtonLabels"
+                                                           RelativeSource="{RelativeSource FindAncestor, AncestorType={x:Type UserControl}}" />
+                                        <ReflectionBinding Path="DataContext.LoginLabel"
+                                                           RelativeSource="{RelativeSource FindAncestor, AncestorType={x:Type UserControl}}" />
+                                    </MultiBinding>
                                 </Button.Content>
                             </Button>
                             <Button IsVisible="{Binding CanInstall}" Click="OnInstallAcpAgentClicked"
@@ -124,23 +130,6 @@
         <StackPanel Grid.Row="1" Spacing="{DynamicResource SkySpaceSm}">
             <TextBlock IsVisible="{Binding HasAcpRegistryStatus}" Text="{Binding AcpRegistryStatus}"
                        Margin="{DynamicResource SkyGapTopSm}" TextWrapping="Wrap" />
-            <StackPanel IsVisible="{Binding HasLoginStatus}" Spacing="{DynamicResource SkySpaceXxs}">
-                <TextBlock Text="{Binding LoginAgent.Name}" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding LoginStatus}" TextWrapping="Wrap" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SkySpaceSm}"
-                        IsVisible="{Binding HasLoginMethods}" IsEnabled="{Binding !IsAcpLoading}">
-                <ComboBox ItemsSource="{Binding LoginMethods}" SelectedItem="{Binding SelectedLoginMethod}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="models:AcpAuthenticationMethod">
-                            <TextBlock Text="{Binding Name}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-                <Button IsVisible="{Binding ShowSignIn}" Content="{Binding SignInLabel}" IsEnabled="{Binding CanSignIn}" Click="OnSignInClicked" />
-            </StackPanel>
-            <TextBlock IsVisible="{Binding HasLoginMethodDescription}"
-                       Text="{Binding SelectedLoginMethod.Description}" TextWrapping="Wrap" />
             <TextBlock IsVisible="{Binding HasAcpAlert}" Text="{Binding AcpAlertMessage}"
                        Margin="{DynamicResource SkyGapTopSm}" TextWrapping="Wrap" Foreground="{DynamicResource SkyErrorForeground}" />
         </StackPanel>

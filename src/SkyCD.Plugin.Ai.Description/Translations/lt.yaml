@@ -97,11 +97,30 @@ exceptions:
     unauthorized_access_exception: "Prieiga prie ACP agento failų uždrausta."
 
 acpLogin: "Prisijungti"
-acpSignIn: "Prisijungti"
 acpCheckingLogin: "Tikrinamas agento prisijungimas…"
 acpSigningIn: "Laukiama prisijungimo prie agento…"
-acpLoginCompleted: "Prisijungta ir agentas atidarė seansą."
-acpSessionOpened: "Agentas atidarė seansą. Modelio teikėjas vis tiek gali prašyti prisijungti."
 acpNoSupportedLogin: "Reikia prisijungti. Agentas nepateikia prisijungimo būdo, kurį „SkyCD“ gali paleisti."
-acpChooseLogin: "Reikia prisijungti. Pasirinkite šio agento prisijungimo būdą."
 acpLoginFailed: "„SkyCD“ nepavyko patikrinti prisijungimo prie agento."
+
+window:
+  options:
+    acp_login:
+      signed_in: "Prisijungta"
+      ready: "Paruošta"
+dialog:
+  options:
+    acp_login_method:
+      title: "Prisijungti prie „{0}“"
+    acp_terminal_login:
+      title: "Prisijungti prie „{0}“ terminale"
+    acp_logout:
+      title: "Atsijungti nuo „{0}“"
+message:
+  options:
+    acp_terminal_login:
+      prompt: "Atverti terminalą ir prisijungti naudojant „{0}“?"
+      details: "Papildomi argumentai: {0}\nPapildomi aplinkos kintamieji: {1}"
+    acp_logout:
+      prompt: "Atsijungti nuo „{0}“?"
+    acp_logout_external: "Atsijunkite paties agento priemonėmis, tada dar kartą spustelėkite prisijungimo mygtuką."
+    acp_sign_in_incomplete: "Agentas nebaigė prisijungimo."

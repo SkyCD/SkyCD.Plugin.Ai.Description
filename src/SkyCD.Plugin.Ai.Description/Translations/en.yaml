@@ -97,11 +97,30 @@ exceptions:
     unauthorized_access_exception: "Access to the ACP agent files was denied."
 
 acpLogin: "Login"
-acpSignIn: "Sign in"
 acpCheckingLogin: "Checking agent sign-in…"
 acpSigningIn: "Waiting for agent sign-in…"
-acpLoginCompleted: "Sign-in completed and the agent opened a session."
-acpSessionOpened: "The agent opened a session. Your model provider may still require sign-in."
 acpNoSupportedLogin: "Sign-in is required. This agent offers no sign-in method SkyCD can start."
-acpChooseLogin: "Sign-in is required. Choose a method for this agent."
 acpLoginFailed: "SkyCD could not check this agent’s sign-in."
+
+window:
+  options:
+    acp_login:
+      signed_in: "Signed in"
+      ready: "Ready"
+dialog:
+  options:
+    acp_login_method:
+      title: "Sign in to {0}"
+    acp_terminal_login:
+      title: "Sign in to {0} in a terminal"
+    acp_logout:
+      title: "Sign out of {0}"
+message:
+  options:
+    acp_terminal_login:
+      prompt: "Open a terminal to sign in using {0}?"
+      details: "Added arguments: {0}\nAdded environment: {1}"
+    acp_logout:
+      prompt: "Sign out of {0}?"
+    acp_logout_external: "Sign out using the agent’s own controls, then click the login button again."
+    acp_sign_in_incomplete: "The agent did not complete sign-in."

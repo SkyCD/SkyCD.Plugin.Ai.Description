@@ -37,9 +37,8 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
     public AcpAgentsPageViewModel(AiDescriptionPlugin plugin,
         IReadOnlyDictionary<string, string?> currentSettings)
         : this(plugin.GetAgentSettings, plugin.RefreshRegistryAsync, plugin.InstallAgentAsync,
-            plugin.UpdateAgentAsync, plugin.UninstallAgent, plugin.SaveAgentSettings, currentSettings, plugin.DescribeFailure)
+            plugin.UpdateAgentAsync, plugin.UninstallAgent, plugin.SaveAgentSettings, currentSettings, plugin.DescribeFailure, plugin)
     {
-        this.plugin = plugin;
     }
 
     internal AcpAgentsPageViewModel(Func<AcpAgentSettings> readSettings,
@@ -49,8 +48,9 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
         Action<string> uninstallAgent,
         Action<AcpAgentChoice, bool> saveAgentSettings,
         IReadOnlyDictionary<string, string?> currentSettings,
-        Func<Exception, string>? describeFailure = null)
+        Func<Exception, string>? describeFailure = null, AiDescriptionPlugin? plugin = null)
     {
+        this.plugin = plugin;
         this.readSettings = readSettings ?? throw new ArgumentNullException(nameof(readSettings));
         this.refreshRegistry = refreshRegistry ?? throw new ArgumentNullException(nameof(refreshRegistry));
         this.installAgent = installAgent ?? throw new ArgumentNullException(nameof(installAgent));
@@ -90,7 +90,6 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
     private string? acpOperationLabel;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanChooseAcpAgent))]
-    [NotifyPropertyChangedFor(nameof(CanSignIn))]
     private bool isAcpLoading;
 
     /// <summary>Browses the registry once and loads the local agent snapshot; safe to call repeatedly.</summary>
@@ -161,73 +160,82 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
     public Task<string?> UninstallAcpAgentAsync(AcpAgentChoice agent, CancellationToken cancellationToken)
         => ChangeManagedAgentAsync(agent, AcpAgentOperation.Uninstall, cancellationToken);
 
+    private readonly Dictionary<string, string> loginButtonLabels = new(StringComparer.Ordinal);
+
     public string LoginLabel => LoginText("acpLogin", "Login");
-    public string SignInLabel => LoginText("acpSignIn", "Sign in");
-    public bool CanSignIn => !IsAcpLoading && SelectedLoginMethod is { Type: "agent" };
-    public bool ShowSignIn => RequiresLogin && SelectedLoginMethod is { Type: "agent" };
-    public bool HasLoginMethodDescription => !string.IsNullOrWhiteSpace(SelectedLoginMethod?.Description);
-    public bool HasLoginMethods => LoginMethods.Count != 0;
-    public bool HasLoginStatus => !string.IsNullOrWhiteSpace(LoginStatus);
+    public IReadOnlyDictionary<string, string> LoginButtonLabels { get; private set; } =
+        new Dictionary<string, string>();
 
-    [ObservableProperty]
-    private AcpAgentChoice? loginAgent;
+    internal static string AgentLoginKey(AcpAgentChoice agent)
+        => string.Join('\0', new[] { agent.Executable ?? string.Empty }.Concat(agent.Arguments));
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasLoginMethods))]
-    private IReadOnlyList<AcpAuthenticationMethod> loginMethods = [];
+    internal string LoginText(string key, string fallback) => plugin?.LoginText(key, fallback) ?? fallback;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanSignIn))]
-    [NotifyPropertyChangedFor(nameof(ShowSignIn))]
-    [NotifyPropertyChangedFor(nameof(HasLoginMethodDescription))]
-    private AcpAuthenticationMethod? selectedLoginMethod;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowSignIn))]
-    private bool requiresLogin;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasLoginStatus))]
-    private string? loginStatus;
-
-    internal Task LoginAsync(AcpAgentChoice agent) => RunLoginAsync(agent, null);
-
-    internal Task SignInAsync() => CanSignIn && ShowSignIn && LoginAgent is { } agent && SelectedLoginMethod is { } method
-        ? RunLoginAsync(agent, method.Id)
-        : Task.CompletedTask;
-
-    private string LoginText(string key, string fallback) => plugin?.LoginText(key, fallback) ?? fallback;
-
-    private async Task RunLoginAsync(AcpAgentChoice agent, string? methodId)
+    internal async Task LoginAsync(AcpAgentChoice agent, bool offerLogout,
+        Func<IReadOnlyList<AcpAuthenticationMethod>, Task<AcpAuthenticationMethod?>> chooseMethod,
+        Func<AcpAuthenticationMethod, Task<bool>> confirmTerminal, Func<Task<bool>> confirmLogout)
     {
         if (plugin is null || !CanChooseAcpAgent || !agent.IsInstalled) return;
+
         var token = Lifetime;
-        LoginAgent = agent;
-        if (methodId is null)
-        {
-            LoginMethods = [];
-            SelectedLoginMethod = null;
-        }
-        LoginStatus = null;
         AcpAlertMessage = null;
-        AcpOperationLabel = methodId is null
-            ? LoginText("acpCheckingLogin", "Checking agent sign-in…")
-            : LoginText("acpSigningIn", "Waiting for agent sign-in…");
+        AcpOperationLabel = LoginText("acpCheckingLogin", "Checking agent sign-in…");
         IsAcpLoading = true;
         try
         {
-            var check = await plugin.CheckAgentConnectionAsync(agent, methodId, token);
-            RequiresLogin = !check.SessionOpened;
-            LoginMethods = methodId is null ? check.Methods : [];
-            SelectedLoginMethod = LoginMethods.FirstOrDefault(method => method.Type == "agent")
-                ?? LoginMethods.FirstOrDefault();
-            LoginStatus = (check.SessionOpened, methodId is not null, LoginMethods.Count) switch
+            var check = await plugin.CheckAgentConnectionAsync(agent, null, token);
+            UpdateLoginLabel(agent, check);
+            if (check.SessionOpened)
             {
-                (true, true, _) => LoginText("acpLoginCompleted", "Sign-in completed and the agent opened a session."),
-                (true, false, _) => LoginText("acpSessionOpened", "The agent opened a session. Your model provider may still require sign-in."),
-                (false, _, 0) => LoginText("acpNoSupportedLogin", "Sign-in is required. This agent offers no sign-in method SkyCD can start."),
-                _ => LoginText("acpChooseLogin", "Sign-in is required. Choose a method for this agent.")
-            };
+                if (!offerLogout || !IsSignedIn(check)) return;
+                if (check.CanLogout && !await confirmLogout()) return;
+
+                if (!check.CanLogout || !await plugin.LogoutAgentAsync(agent, token))
+                {
+                    AcpAlertMessage = LoginText("message.options.acp_logout_external",
+                        "Sign out using the agent’s own controls, then click the login button again.");
+                    return;
+                }
+
+                if (loginButtonLabels.Remove(AgentLoginKey(agent)))
+                    NotifyLoginButtonLabelsChanged();
+                var afterLogout = await plugin.CheckAgentConnectionAsync(agent, null, token);
+                UpdateLoginLabel(agent, afterLogout);
+                return;
+            }
+
+            var methods = check.Methods.Where(method => method.Type == "agent" ||
+                (method.Type == "terminal" && plugin.CanOpenLoginTerminal(agent))).ToArray();
+            if (methods.Length == 0)
+            {
+                AcpAlertMessage = LoginText("acpNoSupportedLogin", "Sign-in is required. This agent offers no sign-in method SkyCD can start.");
+                return;
+            }
+
+            var selected = methods.Length == 1 ? methods[0] : await chooseMethod(methods);
+            if (selected is null) return;
+
+            if (selected.Type == "terminal")
+            {
+                if (!await confirmTerminal(selected)) return;
+                AcpOperationLabel = LoginText("acpSigningIn", "Waiting for agent sign-in…");
+                if (!await plugin.OpenLoginTerminalAsync(agent, selected, token))
+                {
+                    AcpAlertMessage = LoginText("message.options.acp_sign_in_incomplete", "The agent did not complete sign-in.");
+                    return;
+                }
+
+                check = await plugin.CheckAgentConnectionAsync(agent, null, token);
+            }
+            else
+            {
+                AcpOperationLabel = LoginText("acpSigningIn", "Waiting for agent sign-in…");
+                check = await plugin.CheckAgentConnectionAsync(agent, selected.Id, token);
+            }
+
+            UpdateLoginLabel(agent, check, signedIn: check.SessionOpened);
+            if (!check.SessionOpened)
+                AcpAlertMessage = LoginText("message.options.acp_sign_in_incomplete", "The agent did not complete sign-in.");
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -243,6 +251,28 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
             AcpOperationLabel = null;
             IsAcpLoading = false;
         }
+    }
+
+    private static bool IsSignedIn(AcpConnectionCheck check) =>
+        check.SessionOpened && (check.AuthState == "authenticated" ||
+            (check.AuthState != "not_required" && (check.Methods.Count != 0 || check.CanLogout)));
+
+    private void UpdateLoginLabel(AcpAgentChoice agent, AcpConnectionCheck check, bool signedIn = false)
+    {
+        var key = AgentLoginKey(agent);
+        if (signedIn || IsSignedIn(check))
+            loginButtonLabels[key] = LoginText("window.options.acp_login.signed_in", "Signed in");
+        else if (check.SessionOpened)
+            loginButtonLabels[key] = LoginText("window.options.acp_login.ready", "Ready");
+        else
+            loginButtonLabels.Remove(key);
+        NotifyLoginButtonLabelsChanged();
+    }
+
+    private void NotifyLoginButtonLabelsChanged()
+    {
+        LoginButtonLabels = new Dictionary<string, string>(loginButtonLabels, StringComparer.Ordinal);
+        OnPropertyChanged(nameof(LoginButtonLabels));
     }
 
     public CancellationToken Lifetime => lifetime.Token;
@@ -312,6 +342,8 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
             else
                 installed = await installAgent(id, cancellationToken);
 
+            if (loginButtonLabels.Remove(AgentLoginKey(agent)))
+                NotifyLoginButtonLabelsChanged();
             if (wasPending) explicitlySelectedAcpAgent = false;
             await ReadAcpSettingsAsync(preserveSelection: true, cancellationToken, replacedRegistryId: id);
             if (installed is not null && (operation == AcpAgentOperation.Install || wasPending))
@@ -348,15 +380,6 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
                 ? SelectedAcpAgent : null;
             initialSettings = settings;
             AcpRegistryStatus = settings.RegistryStatus;
-
-            if (LoginAgent is { } login && !settings.Agents.Any(agent =>
-                    agent.Executable == login.Executable && agent.Arguments.SequenceEqual(login.Arguments)))
-            {
-                LoginMethods = [];
-                SelectedLoginMethod = null;
-                LoginStatus = null;
-                LoginAgent = null;
-            }
 
             AcpAgents.Clear();
             foreach (var agent in settings.Agents)
