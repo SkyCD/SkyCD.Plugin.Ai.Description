@@ -53,7 +53,11 @@ public sealed class AcpDescriptionClient
                 ? (nameText.Length <= 128 ? nameText : nameText[..128]) : "unnamed";
             var type = method.TryGetProperty("type", out var typeValue) && typeValue.ValueKind == JsonValueKind.String
                 && typeValue.GetString() is { } typeText && !string.IsNullOrWhiteSpace(typeText) ? typeText : "agent";
-            parsed.Add(new AcpAuthenticationMethod(id, name, type));
+            var description = method.TryGetProperty("description", out var descriptionValue)
+                && descriptionValue.ValueKind == JsonValueKind.String
+                && descriptionValue.GetString() is { } descriptionText
+                ? descriptionText[..Math.Min(descriptionText.Length, 512)] : null;
+            parsed.Add(new AcpAuthenticationMethod(id, name, type, description));
         }
         return parsed;
     }
@@ -87,18 +91,18 @@ public sealed class AcpDescriptionClient
         return initialized;
     }
 
-    internal async Task<IReadOnlyList<AcpAuthenticationMethod>?> CheckConnectionAsync(
+    internal async Task<AcpConnectionCheck> CheckConnectionAsync(
         DescriptionAgentOptions options, string directory, CancellationToken cancellationToken)
     {
         await InitializeAsync(options, cancellationToken);
         try
         {
             await OpenSessionAsync(options, directory, cancellationToken);
-            return null;
+            return new AcpConnectionCheck(true, authMethods);
         }
         catch (AgentAuthenticationRequiredException) when (options.AuthMethodId is null)
         {
-            return authMethods.Where(method => method.Type == "agent").ToArray();
+            return new AcpConnectionCheck(false, authMethods);
         }
     }
 

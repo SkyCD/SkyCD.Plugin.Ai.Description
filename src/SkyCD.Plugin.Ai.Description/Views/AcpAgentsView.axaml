@@ -115,13 +115,37 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <Grid RowDefinitions="Auto,*,Auto"
+    <Grid RowDefinitions="Auto,Auto,*"
           RowSpacing="{DynamicResource SkySpaceSm}">
         <search:SearchTextBox PlaceholderText="{i18n:Translate {x:Static i18n:UiKeys.SearchAcpAgents}}"
                               Text="{Binding AcpSearchText, UpdateSourceTrigger=PropertyChanged}"
                               IsEnabled="{Binding !IsAcpLoading}" />
 
-        <Border Grid.Row="1" BorderBrush="{DynamicResource TabCardBorderBrush}"
+        <StackPanel Grid.Row="1" Spacing="{DynamicResource SkySpaceSm}">
+            <TextBlock IsVisible="{Binding HasAcpRegistryStatus}" Text="{Binding AcpRegistryStatus}"
+                       Margin="{DynamicResource SkyGapTopSm}" TextWrapping="Wrap" />
+            <StackPanel IsVisible="{Binding HasLoginStatus}" Spacing="{DynamicResource SkySpaceXxs}">
+                <TextBlock Text="{Binding LoginAgent.Name}" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding LoginStatus}" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SkySpaceSm}"
+                        IsVisible="{Binding HasLoginMethods}" IsEnabled="{Binding !IsAcpLoading}">
+                <ComboBox ItemsSource="{Binding LoginMethods}" SelectedItem="{Binding SelectedLoginMethod}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="models:AcpAuthenticationMethod">
+                            <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button IsVisible="{Binding ShowSignIn}" Content="{Binding SignInLabel}" IsEnabled="{Binding CanSignIn}" Click="OnSignInClicked" />
+            </StackPanel>
+            <TextBlock IsVisible="{Binding HasLoginMethodDescription}"
+                       Text="{Binding SelectedLoginMethod.Description}" TextWrapping="Wrap" />
+            <TextBlock IsVisible="{Binding HasAcpAlert}" Text="{Binding AcpAlertMessage}"
+                       Margin="{DynamicResource SkyGapTopSm}" TextWrapping="Wrap" Foreground="{DynamicResource SkyErrorForeground}" />
+        </StackPanel>
+
+        <Border Grid.Row="2" BorderBrush="{DynamicResource TabCardBorderBrush}"
                 BorderThickness="1" CornerRadius="{DynamicResource SkyAcpAgentCardRadius}">
             <Grid>
                 <ScrollViewer IsVisible="{Binding !IsAcpLoading}"
@@ -152,26 +176,5 @@
             </Grid>
         </Border>
 
-        <StackPanel Grid.Row="2" Spacing="{DynamicResource SkySpaceSm}">
-            <TextBlock IsVisible="{Binding HasAcpRegistryStatus}" Text="{Binding AcpRegistryStatus}"
-                       Margin="{DynamicResource SkyGapTopSm}" TextWrapping="Wrap" />
-            <StackPanel IsVisible="{Binding HasLoginStatus}" Spacing="{DynamicResource SkySpaceXxs}">
-                <TextBlock Text="{Binding LoginAgent.Name}" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding LoginStatus}" TextWrapping="Wrap" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SkySpaceSm}"
-                        IsVisible="{Binding HasLoginMethods}" IsEnabled="{Binding !IsAcpLoading}">
-                <ComboBox ItemsSource="{Binding LoginMethods}" SelectedItem="{Binding SelectedLoginMethod}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="models:AcpAuthenticationMethod">
-                            <TextBlock Text="{Binding Name}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-                <Button Content="{Binding SignInLabel}" IsEnabled="{Binding CanSignIn}" Click="OnSignInClicked" />
-            </StackPanel>
-            <TextBlock IsVisible="{Binding HasAcpAlert}" Text="{Binding AcpAlertMessage}"
-                       Margin="{DynamicResource SkyGapTopSm}" TextWrapping="Wrap" Foreground="{DynamicResource SkyErrorForeground}" />
-        </StackPanel>
     </Grid>
 </UserControl>

@@ -295,11 +295,15 @@ public sealed class AcpDescriptionTests
         using var workspace = new TestWorkspace();
         var plugin = AcpPluginFixture.Create(Path.Combine(workspace.Root, "description.json"), null);
 
-        var methods = await plugin.CheckAgentConnectionAsync(agent, null, default);
-        var method = Assert.Single(Assert.IsAssignableFrom<IReadOnlyList<AcpAuthenticationMethod>>(methods));
+        var required = await plugin.CheckAgentConnectionAsync(agent, null, default);
+        Assert.False(required.SessionOpened);
+        var method = Assert.Single(required.Methods);
         Assert.Equal("Fake login", method.Name);
-        Assert.Null(await plugin.CheckAgentConnectionAsync(agent, method.Id, default));
-        Assert.Null(await plugin.CheckAgentConnectionAsync(agent with { Arguments = [] }, null, default));
+        Assert.True((await plugin.CheckAgentConnectionAsync(agent, method.Id, default)).SessionOpened);
+
+        var available = await plugin.CheckAgentConnectionAsync(agent with { Arguments = [] }, null, default);
+        Assert.True(available.SessionOpened);
+        Assert.Equal(method, Assert.Single(available.Methods));
     }
 
     [Fact]

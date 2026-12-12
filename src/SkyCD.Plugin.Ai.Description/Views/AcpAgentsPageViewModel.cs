@@ -163,7 +163,9 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
 
     public string LoginLabel => LoginText("acpLogin", "Login");
     public string SignInLabel => LoginText("acpSignIn", "Sign in");
-    public bool CanSignIn => !IsAcpLoading && SelectedLoginMethod is not null;
+    public bool CanSignIn => !IsAcpLoading && SelectedLoginMethod is { Type: "agent" };
+    public bool ShowSignIn => RequiresLogin && SelectedLoginMethod is { Type: "agent" };
+    public bool HasLoginMethodDescription => !string.IsNullOrWhiteSpace(SelectedLoginMethod?.Description);
     public bool HasLoginMethods => LoginMethods.Count != 0;
     public bool HasLoginStatus => !string.IsNullOrWhiteSpace(LoginStatus);
 
@@ -176,7 +178,13 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanSignIn))]
+    [NotifyPropertyChangedFor(nameof(ShowSignIn))]
+    [NotifyPropertyChangedFor(nameof(HasLoginMethodDescription))]
     private AcpAuthenticationMethod? selectedLoginMethod;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSignIn))]
+    private bool requiresLogin;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasLoginStatus))]
@@ -184,7 +192,7 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
 
     internal Task LoginAsync(AcpAgentChoice agent) => RunLoginAsync(agent, null);
 
-    internal Task SignInAsync() => LoginAgent is { } agent && SelectedLoginMethod is { } method
+    internal Task SignInAsync() => CanSignIn && ShowSignIn && LoginAgent is { } agent && SelectedLoginMethod is { } method
         ? RunLoginAsync(agent, method.Id)
         : Task.CompletedTask;
 
@@ -208,13 +216,16 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
         IsAcpLoading = true;
         try
         {
-            var methods = await plugin.CheckAgentConnectionAsync(agent, methodId, token);
-            LoginMethods = methods ?? [];
-            SelectedLoginMethod = LoginMethods.FirstOrDefault();
-            LoginStatus = methods switch
+            var check = await plugin.CheckAgentConnectionAsync(agent, methodId, token);
+            RequiresLogin = !check.SessionOpened;
+            LoginMethods = methodId is null ? check.Methods : [];
+            SelectedLoginMethod = LoginMethods.FirstOrDefault(method => method.Type == "agent")
+                ?? LoginMethods.FirstOrDefault();
+            LoginStatus = (check.SessionOpened, methodId is not null, LoginMethods.Count) switch
             {
-                null => LoginText("acpConnected", "The agent is ready."),
-                { Count: 0 } => LoginText("acpNoSupportedLogin", "Sign-in is required. This agent offers no sign-in method SkyCD can start."),
+                (true, true, _) => LoginText("acpLoginCompleted", "Sign-in completed and the agent opened a session."),
+                (true, false, _) => LoginText("acpSessionOpened", "The agent opened a session. Your model provider may still require sign-in."),
+                (false, _, 0) => LoginText("acpNoSupportedLogin", "Sign-in is required. This agent offers no sign-in method SkyCD can start."),
                 _ => LoginText("acpChooseLogin", "Sign-in is required. Choose a method for this agent.")
             };
         }

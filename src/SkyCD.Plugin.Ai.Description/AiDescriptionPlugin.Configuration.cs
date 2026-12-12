@@ -15,7 +15,7 @@ public sealed partial class AiDescriptionPlugin
     /// <summary>Configuration page that selects and manages the ACP agent.</summary>
     public const string AgentsConfigurationId = "acp";
 
-    internal Task<IReadOnlyList<Models.AcpAuthenticationMethod>?> CheckAgentConnectionAsync(
+    internal Task<Models.AcpConnectionCheck> CheckAgentConnectionAsync(
         Models.AcpAgentChoice agent, string? methodId, CancellationToken cancellationToken)
     {
         var executable = agent.Executable ?? throw new Exceptions.AcpExecutableNotSelectedException();
@@ -34,7 +34,7 @@ public sealed partial class AiDescriptionPlugin
     internal string LoginText(string key, string fallback)
     {
         var text = translations?.Get(key);
-        return text is null || text == key ? fallback : text;
+        return string.IsNullOrWhiteSpace(text) || text == key ? fallback : text;
     }
 
     /// <inheritdoc />

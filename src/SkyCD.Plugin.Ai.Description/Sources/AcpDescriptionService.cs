@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
@@ -39,7 +38,7 @@ public sealed class AcpDescriptionService
         RunAsync(options, (client, directory, token) => client.CompleteContentAsync(options, request, directory, token),
             cancellationToken);
 
-    internal Task<IReadOnlyList<AcpAuthenticationMethod>?> CheckConnectionAsync(
+    internal Task<AcpConnectionCheck> CheckConnectionAsync(
         DescriptionAgentOptions options, CancellationToken cancellationToken) =>
         RunAsync(options, (client, directory, token) => client.CheckConnectionAsync(options, directory, token),
             cancellationToken);
