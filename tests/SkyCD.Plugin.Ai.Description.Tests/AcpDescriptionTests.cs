@@ -638,6 +638,36 @@ public sealed class AcpDescriptionTests
         Assert.Equal(enabled ? 1 : 0, calls);
     }
 
+    [Theory]
+    [InlineData("npx", "@skycd-test/registry-agent", true)]
+    [InlineData("npx", "@skycd-test/registry-agent@1.2.3", true)]
+    [InlineData("npx", "file:./registry-agent", false)]
+    [InlineData("uvx", "skycd-test-registry-agent", true)]
+    [InlineData("uvx", "skycd-test-registry-agent==1.2.3", true)]
+    [InlineData("uvx", "skycd-test-registry-agent@1.2.3", true)]
+    [InlineData("uvx", "--from", false)]
+    public async Task AgentsPageOffersPackageInstallationForSupportedRegistrySpecs(
+        string distributionKind, string package, bool canInstall)
+    {
+        using var workspace = new TestWorkspace();
+        var distribution = new Dictionary<string, object>
+        {
+            [distributionKind] = new { package, args = new[] { "serve", "--acp" } }
+        };
+        await File.WriteAllTextAsync(Path.Combine(workspace.Root, AcpAgentRegistry.FileName), Json(new
+        {
+            version = "1.0.0",
+            agents = new[] { new { id = "package-agent", name = "Package Agent", version = "1.2.3", distribution } }
+        }));
+        var plugin = AcpPluginFixture.Create(Path.Combine(workspace.Root, "settings.json"), (_, _, _) =>
+            throw new InvalidOperationException("Options must never launch the agent."));
+
+        using var page = await OpenAgentsPageAsync(plugin);
+
+        var agent = Assert.Single(page.AvailableAcpAgents);
+        Assert.Equal(canInstall, agent.CanInstall);
+    }
+
     private static byte[] CreateAgentArchive(string extension, string entryName)
     {
         using var buffer = new MemoryStream();
