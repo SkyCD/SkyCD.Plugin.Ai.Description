@@ -638,6 +638,45 @@ public sealed class AcpDescriptionTests
         Assert.Equal(enabled ? 1 : 0, calls);
     }
 
+    [Fact]
+    public async Task PyPiAgentRejectsAnUnverifiedUvDownloadAndCanRetry()
+    {
+        if (AcpAgentRegistry.PlatformKey() is null) return;
+
+        using var workspace = new TestWorkspace();
+        await File.WriteAllTextAsync(Path.Combine(workspace.Root, AcpAgentRegistry.FileName),
+            """
+            {"version":"1.0.0","agents":[{"id":"test-pypi-agent","name":"Test PyPI Agent","version":"1.0.0",
+            "distribution":{"uvx":{"package":"test-pypi-agent==1.0.0","args":["--acp"]}}}]}
+            """);
+        var handler = new UnverifiedUvDownload();
+        var plugin = AcpPluginFixture.Create(Path.Combine(workspace.Root, "settings.json"), null, handler);
+
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            await Assert.ThrowsAsync<AgentChecksumMismatchException>(
+                () => plugin.InstallAgentAsync("test-pypi-agent", CancellationToken.None));
+        }
+
+        Assert.Equal(2, handler.RequestCount);
+        Assert.Empty(Directory.GetFiles(Path.Combine(workspace.Root, "acp-python"), "*", SearchOption.AllDirectories));
+        Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(workspace.Root, "acp-agents")));
+    }
+
+    private sealed class UnverifiedUvDownload : IHttpClient
+    {
+        public int RequestCount { get; private set; }
+
+        public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken,
+            TimeSpan minimumRequestInterval = default)
+        {
+            RequestCount++;
+            Assert.Equal(HttpMethod.Get, request.Method);
+            Assert.StartsWith("https://github.com/astral-sh/uv/releases/download/", request.RequestUri!.AbsoluteUri);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([42]) });
+        }
+    }
+
     private static byte[] CreateAgentArchive(string extension, string entryName)
     {
         using var buffer = new MemoryStream();

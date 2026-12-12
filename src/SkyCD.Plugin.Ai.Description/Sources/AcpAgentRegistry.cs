@@ -161,7 +161,7 @@ public sealed class AcpAgentRegistry
         return Bound(string.Join(' ', new[] { launcher, name }.Concat(arguments).Select(Quote)), 400);
     }
 
-    private static string? PlatformKey()
+    internal static string? PlatformKey()
     {
         var architecture = RuntimeInformation.ProcessArchitecture switch
         {
