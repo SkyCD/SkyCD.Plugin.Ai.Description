@@ -95,6 +95,7 @@ public partial class AcpAgentsView : UserControl
         return viewModel.LoginAsync(agent, offerLogout,
             methods => new AcpLoginMethodDialog(
                 Named("dialog.options.acp_login_method.title", "Sign in to {0}", agent.Name),
+                viewModel.LoginText("window.options.acp_login.method_prompt", "How would you like to sign in?"),
                 methods).ShowDialog<AcpAuthenticationMethod?>(owner),
             method => QuestionDialog.ShowAsync(owner,
                 Named("dialog.options.acp_terminal_login.title", "Sign in to {0} in a terminal", agent.Name),

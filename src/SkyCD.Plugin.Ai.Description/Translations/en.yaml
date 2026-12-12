@@ -105,6 +105,7 @@ acpLoginFailed: "SkyCD could not check this agent’s sign-in."
 window:
   options:
     acp_login:
+      method_prompt: "How would you like to sign in?"
       signed_in: "Signed in"
       ready: "Ready"
 dialog:

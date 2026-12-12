@@ -10,7 +10,7 @@ namespace SkyCD.Plugin.Ai.Description.Views;
 
 internal sealed class AcpLoginMethodDialog : Window
 {
-    internal AcpLoginMethodDialog(string title, IReadOnlyList<AcpAuthenticationMethod> methods)
+    internal AcpLoginMethodDialog(string title, string prompt, IReadOnlyList<AcpAuthenticationMethod> methods)
     {
         Title = title;
         Width = 440;
@@ -18,6 +18,7 @@ internal sealed class AcpLoginMethodDialog : Window
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
+        var question = new TextBlock { Text = prompt, TextWrapping = TextWrapping.Wrap };
         var choices = new StackPanel();
         choices.Bind(StackPanel.SpacingProperty, choices.GetResourceObservable("SkySpaceXs"));
         var description = new TextBlock { TextWrapping = TextWrapping.Wrap };
@@ -66,7 +67,7 @@ internal sealed class AcpLoginMethodDialog : Window
             Children = { ok, cancel }
         };
         buttons.Bind(StackPanel.SpacingProperty, buttons.GetResourceObservable("SkySpaceSm"));
-        var content = new StackPanel { Children = { scroll, description, buttons } };
+        var content = new StackPanel { Children = { question, scroll, description, buttons } };
         content.Bind(StackPanel.MarginProperty, content.GetResourceObservable("SkyInsetMd"));
         content.Bind(StackPanel.SpacingProperty, content.GetResourceObservable("SkySpaceMd"));
         Content = content;

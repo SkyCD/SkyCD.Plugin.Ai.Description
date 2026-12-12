@@ -105,6 +105,7 @@ acpLoginFailed: "„SkyCD“ nepavyko patikrinti prisijungimo prie agento."
 window:
   options:
     acp_login:
+      method_prompt: "Kaip norite prisijungti?"
       signed_in: "Prisijungta"
       ready: "Paruošta"
 dialog:
