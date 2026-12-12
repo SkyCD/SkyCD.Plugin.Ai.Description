@@ -240,33 +240,33 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
             var options = settingsStore.Load();
             if (options is null)
             {
-                return Unavailable("configuration is missing");
+                return Unavailable(DescribeFailure(new MissingDescriptionConfigurationException()));
             }
 
             var providerName = ResolveAgentDisplayName(options);
             if (!options.Enabled)
                 return new DescriptionGenerationPlan(false, providerName, PluginVersion, options.Model,
                     options.ProcessingDestination, options.Sources,
-                    "generation is disabled; enable the configured ACP agent explicitly");
+                    DescribeFailure(new DescriptionGenerationDisabledException()));
             options.Validate();
             return new DescriptionGenerationPlan(true, providerName, PluginVersion, options.Model,
                 options.ProcessingDestination, options.Sources);
         }
         catch (DescriptionAgentException exception)
         {
-            return Unavailable(exception.Message);
+            return Unavailable(DescribeFailure(exception));
         }
         catch (JsonException)
         {
-            return Unavailable("configuration is invalid");
+            return Unavailable(DescribeFailure(new InvalidDescriptionConfigurationException()));
         }
         catch (IOException exception)
         {
-            return Unavailable($"configuration cannot be read: {exception.GetType().Name}");
+            return Unavailable(DescribeFailure(new DescriptionSettingsReadFailureException(exception.GetType().Name)));
         }
         catch (UnauthorizedAccessException exception)
         {
-            return Unavailable($"configuration cannot be read: {exception.GetType().Name}");
+            return Unavailable(DescribeFailure(new DescriptionSettingsReadFailureException(exception.GetType().Name)));
         }
     }
 
