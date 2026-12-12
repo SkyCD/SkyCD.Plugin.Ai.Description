@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -19,34 +18,46 @@ internal sealed class AcpLoginMethodDialog : Window
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        var choices = new ListBox
-        {
-            ItemsSource = methods.Select(method => new TextBlock { Text = method.Name, TextWrapping = TextWrapping.Wrap }),
-            SelectedIndex = 0,
-            MaxHeight = 220
-        };
+        var choices = new StackPanel();
+        choices.Bind(StackPanel.SpacingProperty, choices.GetResourceObservable("SkySpaceXs"));
         var description = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        var ok = new Button { Content = LocalizationService.Current.Get(UiKeys.Ok), IsDefault = true };
+        var ok = new Button { Content = LocalizationService.Current.Get(UiKeys.Ok), IsDefault = true, IsEnabled = false };
         var cancel = new Button { Content = LocalizationService.Current.Get(UiKeys.Cancel), IsCancel = true };
         ok.Classes.Add("text-action");
         cancel.Classes.Add("text-action");
 
-        void UpdateSelection()
+        AcpAuthenticationMethod? selected = null;
+        RadioButton? first = null;
+        foreach (var method in methods)
         {
-            var selected = choices.SelectedIndex;
-            ok.IsEnabled = selected >= 0;
-            description.Text = selected >= 0 ? methods[selected].Description : null;
-            description.IsVisible = !string.IsNullOrWhiteSpace(description.Text);
+            var choice = new RadioButton
+            {
+                Content = new TextBlock { Text = method.Name, TextWrapping = TextWrapping.Wrap }
+            };
+            choice.IsCheckedChanged += (_, _) =>
+            {
+                if (choice.IsChecked != true) return;
+
+                selected = method;
+                description.Text = method.Description;
+                description.IsVisible = !string.IsNullOrWhiteSpace(method.Description);
+                ok.IsEnabled = true;
+            };
+            choices.Children.Add(choice);
+            first ??= choice;
         }
 
-        choices.SelectionChanged += (_, _) => UpdateSelection();
-        UpdateSelection();
-        ok.Click += (_, _) =>
-        {
-            if (choices.SelectedIndex >= 0) Close(methods[choices.SelectedIndex]);
-        };
+        if (first is not null) first.IsChecked = true;
+        ok.Click += (_, _) => Close(selected);
         cancel.Click += (_, _) => Close();
-        Opened += (_, _) => choices.Focus();
+        Opened += (_, _) => first?.Focus();
+
+        var scroll = new ScrollViewer
+        {
+            Content = choices,
+            MaxHeight = 220,
+            HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled
+        };
 
         var buttons = new StackPanel
         {
@@ -55,7 +66,7 @@ internal sealed class AcpLoginMethodDialog : Window
             Children = { ok, cancel }
         };
         buttons.Bind(StackPanel.SpacingProperty, buttons.GetResourceObservable("SkySpaceSm"));
-        var content = new StackPanel { Children = { choices, description, buttons } };
+        var content = new StackPanel { Children = { scroll, description, buttons } };
         content.Bind(StackPanel.MarginProperty, content.GetResourceObservable("SkyInsetMd"));
         content.Bind(StackPanel.SpacingProperty, content.GetResourceObservable("SkySpaceMd"));
         Content = content;
