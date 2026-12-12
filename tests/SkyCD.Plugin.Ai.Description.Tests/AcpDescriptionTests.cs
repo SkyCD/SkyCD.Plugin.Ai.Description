@@ -126,6 +126,32 @@ public sealed class AcpDescriptionTests
         }
     }
 
+    [Theory]
+    [InlineData(28)]
+    [InlineData(1024 * 1024)]
+    public async Task OriginalUtf8FileIsSentAsTextWithoutAFileLink(int length)
+    {
+        using var workspace = new TestWorkspace();
+        var path = workspace.GetPath("original.txt");
+        var text = new string(' ', length - 10) + "basil note";
+        await File.WriteAllTextAsync(path, text);
+        var file = new FileInfo(path);
+        var context = Context() with
+        {
+            OriginalFile = new DescriptionOriginalFile(path, file.Name, file.Length, file.LastWriteTimeUtc)
+        };
+        using var writer = new StringWriter();
+        var transcript = string.Join('\n', Initialization(embeddedContext: true), Session(), Chunk("Original"), Completed()) + "\n";
+        await new AcpDescriptionClient(new StringReader(transcript), writer, 100)
+            .DescribeAsync(Options, context, "/empty", CancellationToken.None);
+
+        using var request = JsonDocument.Parse(writer.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries)[2]);
+        var attachment = request.RootElement.GetProperty("params").GetProperty("prompt")[1];
+        Assert.Equal("text", attachment.GetProperty("type").GetString());
+        Assert.Equal(text, attachment.GetProperty("text").GetString());
+        Assert.DoesNotContain(new Uri(path).AbsoluteUri, request.RootElement.GetRawText());
+    }
+
     private static string OriginalRead(string path) => Json(new
     {
         jsonrpc = "2.0",
