@@ -11,7 +11,7 @@
             <TfmSpecificPackageFile Include="$(TargetDir)$(AssemblyName).deps.json;$(TargetDir)*NOTICE.txt"
                                     PackagePath="lib/$(TargetFramework)/" />
             <!-- SkyCD supplies the SDK and Avalonia control types used in configuration pages. -->
-            <TfmSpecificPackageFile Include="$(TargetDir)CommunityToolkit.Mvvm.dll"
+            <TfmSpecificPackageFile Include="$(TargetDir)CommunityToolkit.Mvvm.dll;$(TargetDir)SharpCompress.dll"
                                     PackagePath="lib/$(TargetFramework)/" />
             <!-- Ship desktop assets and portable fallbacks. Static libraries and debug symbols are build inputs. -->
             <PluginRuntimeFile Include="$(TargetDir)runtimes/**/*"

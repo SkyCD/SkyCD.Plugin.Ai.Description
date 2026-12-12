@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Formats.Tar;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -10,6 +11,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using SharpCompress.Compressors.BZip2;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Capabilities.Ai;
@@ -636,30 +638,53 @@ public sealed class AcpDescriptionTests
         Assert.Equal(enabled ? 1 : 0, calls);
     }
 
+    private static byte[] CreateAgentArchive(string extension, string entryName)
+    {
+        using var buffer = new MemoryStream();
+        if (extension == ".zip")
+        {
+            using var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true);
+            using var file = zip.CreateEntry(entryName).Open();
+            file.WriteByte(42);
+        }
+        else
+        {
+            using Stream compressed = extension is ".tar.bz2" or ".tbz2"
+                ? BZip2Stream.Create(buffer, SharpCompress.Compressors.CompressionMode.Compress,
+                    decompressConcatenated: false, leaveOpen: true)
+                : new GZipStream(buffer, CompressionMode.Compress, leaveOpen: true);
+            using var tar = new TarWriter(compressed, leaveOpen: true);
+            using var payload = new MemoryStream([42]);
+            tar.WriteEntry(new PaxTarEntry(TarEntryType.RegularFile, entryName) { DataStream = payload });
+        }
+
+        return buffer.ToArray();
+    }
+
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task AgentsPageInstallsAndSelectsOnlyAValidRegistryArchive(bool escapesInstallFolder)
+    [InlineData(".zip", false)]
+    [InlineData(".tar.gz", false)]
+    [InlineData(".tgz", false)]
+    [InlineData(".tar.bz2", false)]
+    [InlineData(".tbz2", false)]
+    [InlineData(".zip", true)]
+    [InlineData(".tar.bz2", true)]
+    public async Task AgentsPageInstallsAndSelectsOnlyAValidRegistryArchive(string extension, bool escapesInstallFolder)
     {
         using var workspace = new TestWorkspace();
         var directory = new DirectoryInfo(workspace.Root);
         var executableName = OperatingSystem.IsWindows() ? "registry-agent.exe" : "registry-agent";
-        using var buffer = new MemoryStream();
-        using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
-        {
-            var entry = zip.CreateEntry(escapesInstallFolder ? "../escaped" : "bin/" + executableName);
-            using var file = entry.Open();
-            file.WriteByte(42);
-        }
-        var bytes = buffer.ToArray();
-        var handler = new AgentArchiveHandler(bytes);
+        var entryName = escapesInstallFolder ? "../escaped" : "bin/" + executableName;
+        var bytes = CreateAgentArchive(extension, entryName);
+        var archiveUri = new Uri("https://example.test/agent" + extension);
+        var handler = new AgentArchiveHandler(archiveUri, bytes);
         var distribution = new[] { "windows", "linux", "darwin" }
             .SelectMany(os => new[] { "x86_64", "aarch64" }.Select(arch => os + "-" + arch))
             .ToDictionary(platform => platform, _ => new
             {
                 cmd = "./bin/" + executableName,
                 args = new[] { "--acp" },
-                archive = "https://example.test/agent.zip",
+                archive = archiveUri.AbsoluteUri,
                 sha256 = Convert.ToHexString(SHA256.HashData(bytes))
             });
         var registryPath = Path.Combine(directory.FullName, AcpAgentRegistry.FileName);
@@ -721,6 +746,7 @@ public sealed class AcpDescriptionTests
 
         var installed = Assert.Single(page.InstalledAcpAgents);
         Assert.Null(error);
+        Assert.Equal(new byte[] { 42 }, File.ReadAllBytes(installed.Executable!));
         Assert.Equal(installed, page.SelectedAcpAgent);
         Assert.Equal(installed, page.AcpCardAgent);
         Assert.Empty(page.AvailableAcpAgents);
@@ -810,7 +836,7 @@ public sealed class AcpDescriptionTests
         Assert.False(File.Exists(configuration));
     }
 
-    private sealed class AgentArchiveHandler(byte[] content) : IHttpClient
+    private sealed class AgentArchiveHandler(Uri archiveUri, byte[] content) : IHttpClient
     {
         public Action? OnRequest { get; set; }
         public bool FailDownload { get; set; }
@@ -819,7 +845,7 @@ public sealed class AcpDescriptionTests
             TimeSpan minimumRequestInterval = default)
         {
             Assert.Equal(HttpMethod.Get, request.Method);
-            Assert.Equal(new Uri("https://example.test/agent.zip"), request.RequestUri);
+            Assert.Equal(archiveUri, request.RequestUri);
             OnRequest?.Invoke();
             if (FailDownload) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadGateway));
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(content) });

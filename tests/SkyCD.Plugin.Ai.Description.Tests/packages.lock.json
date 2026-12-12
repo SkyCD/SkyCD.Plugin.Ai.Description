@@ -801,6 +801,11 @@
         "resolved": "2.1.0",
         "contentHash": "rmQcrFXgcrqT9M6+xdxAK/JWx1vFuCRT8fTdce4ALdze2/8N5yMRW9Vmkresw+JpL+JC8zuC1HfDkrfVgBUIqA=="
       },
+      "SharpCompress": {
+        "type": "Transitive",
+        "resolved": "0.50.8",
+        "contentHash": "Loy3gexDEO3smsiokv3553wNDAhWfa6y4f2B8q6Bstc9Xdnmw9nbZtOrlw6YvSbJy6O2yyMgWFINgCazRPZejA=="
+      },
       "SkyCD.IO.FileSystem": {
         "type": "Transitive",
         "resolved": "1.1.0",
@@ -1010,6 +1015,7 @@
         "dependencies": {
           "Avalonia": "[12.1.6, )",
           "CommunityToolkit.Mvvm": "[8.4.2, )",
+          "SharpCompress": "[0.50.8, )",
           "SkyCD.SDK": "[3.0.0-alpha.69, 3.0.0-alpha.69]"
         }
       },
