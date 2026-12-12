@@ -26,7 +26,7 @@ public sealed class AcpDescriptionClient
     private int available;
     private int requestId;
     private string? sessionId;
-    private IReadOnlyList<AuthMethod> authMethods = [];
+    private IReadOnlyList<AcpAuthenticationMethod> authMethods = [];
 
     public AcpDescriptionClient(TextReader input, TextWriter output, int maximumOutput)
     {
@@ -37,11 +37,11 @@ public sealed class AcpDescriptionClient
 
     internal string? SessionId => sessionId;
 
-    private static IReadOnlyList<AuthMethod> ReadAuthMethods(JsonElement initialized)
+    private static IReadOnlyList<AcpAuthenticationMethod> ReadAuthMethods(JsonElement initialized)
     {
         if (!initialized.TryGetProperty("authMethods", out var methods) || methods.ValueKind != JsonValueKind.Array)
             return [];
-        var parsed = new List<AuthMethod>();
+        var parsed = new List<AcpAuthenticationMethod>();
         foreach (var method in methods.EnumerateArray())
         {
             if (parsed.Count >= 16) break;
@@ -53,7 +53,11 @@ public sealed class AcpDescriptionClient
                 ? (nameText.Length <= 128 ? nameText : nameText[..128]) : "unnamed";
             var type = method.TryGetProperty("type", out var typeValue) && typeValue.ValueKind == JsonValueKind.String
                 && typeValue.GetString() is { } typeText && !string.IsNullOrWhiteSpace(typeText) ? typeText : "agent";
-            parsed.Add(new AuthMethod(id, name, type));
+            var description = method.TryGetProperty("description", out var descriptionValue)
+                && descriptionValue.ValueKind == JsonValueKind.String
+                && descriptionValue.GetString() is { } descriptionText
+                ? descriptionText[..Math.Min(descriptionText.Length, 512)] : null;
+            parsed.Add(new AcpAuthenticationMethod(id, name, type, description));
         }
         return parsed;
     }
@@ -61,8 +65,6 @@ public sealed class AcpDescriptionClient
     private string DescribeAuthMethods() => authMethods.Count == 0
         ? "no authentication method advertised"
         : string.Join(", ", authMethods.Select(method => $"{method.Id} ({method.Name}, {method.Type})"));
-
-    private sealed record AuthMethod(string Id, string Name, string Type);
 
     private DescriptionOriginalFile? linkedOriginal;
     private readonly HashSet<string> originalReadCalls = new(StringComparer.Ordinal);
@@ -87,6 +89,21 @@ public sealed class AcpDescriptionClient
             await RequestAsync("authenticate", new { methodId = method.Id }, cancellationToken);
         }
         return initialized;
+    }
+
+    internal async Task<AcpConnectionCheck> CheckConnectionAsync(
+        DescriptionAgentOptions options, string directory, CancellationToken cancellationToken)
+    {
+        await InitializeAsync(options, cancellationToken);
+        try
+        {
+            await OpenSessionAsync(options, directory, cancellationToken);
+            return new AcpConnectionCheck(true, authMethods);
+        }
+        catch (AgentAuthenticationRequiredException) when (options.AuthMethodId is null)
+        {
+            return new AcpConnectionCheck(false, authMethods);
+        }
     }
 
     private async Task<string?> OpenSessionAsync(DescriptionAgentOptions options, string directory,

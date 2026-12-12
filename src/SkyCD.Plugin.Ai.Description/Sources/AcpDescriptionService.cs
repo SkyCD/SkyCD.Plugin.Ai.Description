@@ -38,6 +38,11 @@ public sealed class AcpDescriptionService
         RunAsync(options, (client, directory, token) => client.CompleteContentAsync(options, request, directory, token),
             cancellationToken);
 
+    internal Task<AcpConnectionCheck> CheckConnectionAsync(
+        DescriptionAgentOptions options, CancellationToken cancellationToken) =>
+        RunAsync(options, (client, directory, token) => client.CheckConnectionAsync(options, directory, token),
+            cancellationToken);
+
     private async Task<TResult> RunAsync<TResult>(DescriptionAgentOptions options,
         Func<AcpDescriptionClient, string, CancellationToken, Task<TResult>> invoke,
         CancellationToken cancellationToken)

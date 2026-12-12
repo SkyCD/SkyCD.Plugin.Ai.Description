@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 var scenario = args.FirstOrDefault() ?? "normal";
+var authenticated = scenario != "requires-login";
 if (args.Length > 1) File.WriteAllText(args[1], Directory.GetCurrentDirectory());
 while (await Console.In.ReadLineAsync() is { } line)
 {
@@ -9,9 +10,22 @@ while (await Console.In.ReadLineAsync() is { } line)
     var method = request.GetProperty("method").GetString();
     if (!request.TryGetProperty("id", out var requestId)) continue;
     var id = requestId.GetInt32();
+    if (method == "authenticate")
+        authenticated = request.GetProperty("params").GetProperty("methodId").GetString() == "fake-login";
+    if (method == "session/new" && !authenticated)
+    {
+        await Console.Out.WriteLineAsync(JsonSerializer.Serialize(new
+        {
+            jsonrpc = "2.0",
+            id,
+            error = new { code = -32000, message = "Authentication required" }
+        }));
+        await Console.Out.FlushAsync();
+        continue;
+    }
     object result = method switch
     {
-        "initialize" => new { protocolVersion = 1, agentCapabilities = new { promptCapabilities = new { image = true, audio = false } }, agentInfo = new { name = "fake-acp", version = "1" } },
+        "initialize" => new { protocolVersion = 1, agentCapabilities = new { promptCapabilities = new { image = true, audio = false } }, agentInfo = new { name = "fake-acp", version = "1" }, authMethods = new[] { new { id = "fake-login", name = "Fake login" } } },
         "session/new" => new { sessionId = "fake-session", models = new { currentModelId = "fake-model", availableModels = new[] { new { modelId = "fake-model", name = "Fake" } } } },
         _ => new { }
     };

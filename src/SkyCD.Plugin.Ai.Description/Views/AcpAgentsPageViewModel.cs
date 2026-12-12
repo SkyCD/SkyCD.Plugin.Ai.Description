@@ -29,6 +29,7 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
     private readonly Func<Exception, string> describeFailure;
     private readonly IReadOnlyDictionary<string, string?> currentSettings;
     private readonly CancellationTokenSource lifetime = new();
+    private readonly AiDescriptionPlugin? plugin;
     private AcpAgentSettings? initialSettings;
     private bool explicitlySelectedAcpAgent;
     private bool started;
@@ -38,6 +39,7 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
         : this(plugin.GetAgentSettings, plugin.RefreshRegistryAsync, plugin.InstallAgentAsync,
             plugin.UpdateAgentAsync, plugin.UninstallAgent, plugin.SaveAgentSettings, currentSettings, plugin.DescribeFailure)
     {
+        this.plugin = plugin;
     }
 
     internal AcpAgentsPageViewModel(Func<AcpAgentSettings> readSettings,
@@ -88,6 +90,7 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
     private string? acpOperationLabel;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanChooseAcpAgent))]
+    [NotifyPropertyChangedFor(nameof(CanSignIn))]
     private bool isAcpLoading;
 
     /// <summary>Browses the registry once and loads the local agent snapshot; safe to call repeatedly.</summary>
@@ -157,6 +160,90 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
 
     public Task<string?> UninstallAcpAgentAsync(AcpAgentChoice agent, CancellationToken cancellationToken)
         => ChangeManagedAgentAsync(agent, AcpAgentOperation.Uninstall, cancellationToken);
+
+    public string LoginLabel => LoginText("acpLogin", "Login");
+    public string SignInLabel => LoginText("acpSignIn", "Sign in");
+    public bool CanSignIn => !IsAcpLoading && SelectedLoginMethod is { Type: "agent" };
+    public bool ShowSignIn => RequiresLogin && SelectedLoginMethod is { Type: "agent" };
+    public bool HasLoginMethodDescription => !string.IsNullOrWhiteSpace(SelectedLoginMethod?.Description);
+    public bool HasLoginMethods => LoginMethods.Count != 0;
+    public bool HasLoginStatus => !string.IsNullOrWhiteSpace(LoginStatus);
+
+    [ObservableProperty]
+    private AcpAgentChoice? loginAgent;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLoginMethods))]
+    private IReadOnlyList<AcpAuthenticationMethod> loginMethods = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSignIn))]
+    [NotifyPropertyChangedFor(nameof(ShowSignIn))]
+    [NotifyPropertyChangedFor(nameof(HasLoginMethodDescription))]
+    private AcpAuthenticationMethod? selectedLoginMethod;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSignIn))]
+    private bool requiresLogin;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLoginStatus))]
+    private string? loginStatus;
+
+    internal Task LoginAsync(AcpAgentChoice agent) => RunLoginAsync(agent, null);
+
+    internal Task SignInAsync() => CanSignIn && ShowSignIn && LoginAgent is { } agent && SelectedLoginMethod is { } method
+        ? RunLoginAsync(agent, method.Id)
+        : Task.CompletedTask;
+
+    private string LoginText(string key, string fallback) => plugin?.LoginText(key, fallback) ?? fallback;
+
+    private async Task RunLoginAsync(AcpAgentChoice agent, string? methodId)
+    {
+        if (plugin is null || !CanChooseAcpAgent || !agent.IsInstalled) return;
+        var token = Lifetime;
+        LoginAgent = agent;
+        if (methodId is null)
+        {
+            LoginMethods = [];
+            SelectedLoginMethod = null;
+        }
+        LoginStatus = null;
+        AcpAlertMessage = null;
+        AcpOperationLabel = methodId is null
+            ? LoginText("acpCheckingLogin", "Checking agent sign-in…")
+            : LoginText("acpSigningIn", "Waiting for agent sign-in…");
+        IsAcpLoading = true;
+        try
+        {
+            var check = await plugin.CheckAgentConnectionAsync(agent, methodId, token);
+            RequiresLogin = !check.SessionOpened;
+            LoginMethods = methodId is null ? check.Methods : [];
+            SelectedLoginMethod = LoginMethods.FirstOrDefault(method => method.Type == "agent")
+                ?? LoginMethods.FirstOrDefault();
+            LoginStatus = (check.SessionOpened, methodId is not null, LoginMethods.Count) switch
+            {
+                (true, true, _) => LoginText("acpLoginCompleted", "Sign-in completed and the agent opened a session."),
+                (true, false, _) => LoginText("acpSessionOpened", "The agent opened a session. Your model provider may still require sign-in."),
+                (false, _, 0) => LoginText("acpNoSupportedLogin", "Sign-in is required. This agent offers no sign-in method SkyCD can start."),
+                _ => LoginText("acpChooseLogin", "Sign-in is required. Choose a method for this agent.")
+            };
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            AcpAlertMessage = exception is Exceptions.DescriptionAgentException
+                ? describeFailure(exception)
+                : LoginText("acpLoginFailed", "SkyCD could not check this agent’s sign-in.");
+        }
+        finally
+        {
+            AcpOperationLabel = null;
+            IsAcpLoading = false;
+        }
+    }
 
     public CancellationToken Lifetime => lifetime.Token;
 
@@ -261,6 +348,15 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
                 ? SelectedAcpAgent : null;
             initialSettings = settings;
             AcpRegistryStatus = settings.RegistryStatus;
+
+            if (LoginAgent is { } login && !settings.Agents.Any(agent =>
+                    agent.Executable == login.Executable && agent.Arguments.SequenceEqual(login.Arguments)))
+            {
+                LoginMethods = [];
+                SelectedLoginMethod = null;
+                LoginStatus = null;
+                LoginAgent = null;
+            }
 
             AcpAgents.Clear();
             foreach (var agent in settings.Agents)

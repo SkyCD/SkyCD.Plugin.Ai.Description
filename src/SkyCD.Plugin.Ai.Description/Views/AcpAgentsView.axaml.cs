@@ -66,6 +66,18 @@ public partial class AcpAgentsView : UserControl
         if (error is not null) viewModel.AcpAlertMessage = error;
     }
 
+    private async void OnLoginClicked(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: AcpAgentChoice agent } && DataContext is AcpAgentsPageViewModel viewModel)
+            await viewModel.LoginAsync(agent);
+    }
+
+    private async void OnSignInClicked(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is AcpAgentsPageViewModel viewModel)
+            await viewModel.SignInAsync();
+    }
+
     private void OnSelectAcpAgentClicked(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { DataContext: AcpAgentChoice { IsInstalled: true } agent } &&

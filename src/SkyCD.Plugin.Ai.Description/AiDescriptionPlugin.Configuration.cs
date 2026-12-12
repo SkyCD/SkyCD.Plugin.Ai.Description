@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -13,6 +14,28 @@ public sealed partial class AiDescriptionPlugin
 {
     /// <summary>Configuration page that selects and manages the ACP agent.</summary>
     public const string AgentsConfigurationId = "acp";
+
+    internal Task<Models.AcpConnectionCheck> CheckAgentConnectionAsync(
+        Models.AcpAgentChoice agent, string? methodId, CancellationToken cancellationToken)
+    {
+        var executable = agent.Executable ?? throw new Exceptions.AcpExecutableNotSelectedException();
+        var configured = ReadAgentSettings();
+        var options = SameExecutable(executable, configured.Executable) && agent.Arguments.SequenceEqual(configured.Arguments)
+            ? configured
+            : new Models.DescriptionAgentOptions { Executable = executable, Arguments = agent.Arguments };
+        return service.CheckConnectionAsync(options with
+        {
+            Enabled = true,
+            AuthMethodId = methodId,
+            TimeoutSeconds = methodId is null ? options.TimeoutSeconds : 300
+        }, cancellationToken);
+    }
+
+    internal string LoginText(string key, string fallback)
+    {
+        var text = translations?.Get(key);
+        return string.IsNullOrWhiteSpace(text) || text == key ? fallback : text;
+    }
 
     /// <inheritdoc />
     public IReadOnlyList<PluginConfigurationDescriptor> Configurations =>
