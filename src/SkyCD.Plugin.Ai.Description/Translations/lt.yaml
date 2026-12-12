@@ -95,3 +95,12 @@ exceptions:
       json:
         json_exception: "ACP JSON duomenys netinkami."
     unauthorized_access_exception: "Prieiga prie ACP agento failų uždrausta."
+
+acpLogin: "Prisijungti"
+acpSignIn: "Prisijungti"
+acpCheckingLogin: "Tikrinamas agento prisijungimas…"
+acpSigningIn: "Laukiama prisijungimo prie agento…"
+acpConnected: "Agentas paruoštas."
+acpNoSupportedLogin: "Reikia prisijungti. Agentas nepateikia prisijungimo būdo, kurį „SkyCD“ gali paleisti."
+acpChooseLogin: "Reikia prisijungti. Pasirinkite šio agento prisijungimo būdą."
+acpLoginFailed: "„SkyCD“ nepavyko patikrinti prisijungimo prie agento."

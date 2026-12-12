@@ -287,6 +287,22 @@ public sealed class AcpDescriptionTests
     }
 
     [Fact]
+    public async Task LoginChecksAnUnselectedAgentAndUsesItsAdvertisedMethod()
+    {
+        var executable = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "FakeAgent",
+            OperatingSystem.IsWindows() ? "SkyCD.Acp.FakeAgent.exe" : "SkyCD.Acp.FakeAgent"));
+        var agent = new AcpAgentChoice("Fake", executable, ["requires-login"]);
+        using var workspace = new TestWorkspace();
+        var plugin = AcpPluginFixture.Create(Path.Combine(workspace.Root, "description.json"), null);
+
+        var methods = await plugin.CheckAgentConnectionAsync(agent, null, default);
+        var method = Assert.Single(Assert.IsAssignableFrom<IReadOnlyList<AcpAuthenticationMethod>>(methods));
+        Assert.Equal("Fake login", method.Name);
+        Assert.Null(await plugin.CheckAgentConnectionAsync(agent, method.Id, default));
+        Assert.Null(await plugin.CheckAgentConnectionAsync(agent with { Arguments = [] }, null, default));
+    }
+
+    [Fact]
     public async Task ConfiguredAgentAuthenticationRunsBeforeSessionCreation()
     {
         var writer = new StringWriter();

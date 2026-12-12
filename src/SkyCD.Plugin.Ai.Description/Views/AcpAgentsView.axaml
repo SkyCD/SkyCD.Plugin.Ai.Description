@@ -90,6 +90,12 @@
                                    LineSpacing="{DynamicResource SkySpaceXs}">
                             <Button Classes="acpUseAgent" IsVisible="{Binding IsInstalled}"
                                     Click="OnSelectAcpAgentClicked" />
+                            <Button IsVisible="{Binding IsInstalled}" Click="OnLoginClicked">
+                                <Button.Content>
+                                    <ReflectionBinding Path="DataContext.LoginLabel"
+                                                       RelativeSource="{RelativeSource FindAncestor, AncestorType={x:Type UserControl}}" />
+                                </Button.Content>
+                            </Button>
                             <Button IsVisible="{Binding CanInstall}" Click="OnInstallAcpAgentClicked"
                                     Content="{i18n:Translate {x:Static i18n:UiKeys.InstallAcpAgent}}" />
                             <Button IsVisible="{Binding CanUpdate}" Click="OnInstallAcpAgentClicked"
@@ -149,6 +155,21 @@
         <StackPanel Grid.Row="2" Spacing="{DynamicResource SkySpaceSm}">
             <TextBlock IsVisible="{Binding HasAcpRegistryStatus}" Text="{Binding AcpRegistryStatus}"
                        Margin="{DynamicResource SkyGapTopSm}" TextWrapping="Wrap" />
+            <StackPanel IsVisible="{Binding HasLoginStatus}" Spacing="{DynamicResource SkySpaceXxs}">
+                <TextBlock Text="{Binding LoginAgent.Name}" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding LoginStatus}" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SkySpaceSm}"
+                        IsVisible="{Binding HasLoginMethods}" IsEnabled="{Binding !IsAcpLoading}">
+                <ComboBox ItemsSource="{Binding LoginMethods}" SelectedItem="{Binding SelectedLoginMethod}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="models:AcpAuthenticationMethod">
+                            <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Content="{Binding SignInLabel}" IsEnabled="{Binding CanSignIn}" Click="OnSignInClicked" />
+            </StackPanel>
             <TextBlock IsVisible="{Binding HasAcpAlert}" Text="{Binding AcpAlertMessage}"
                        Margin="{DynamicResource SkyGapTopSm}" TextWrapping="Wrap" Foreground="{DynamicResource SkyErrorForeground}" />
         </StackPanel>

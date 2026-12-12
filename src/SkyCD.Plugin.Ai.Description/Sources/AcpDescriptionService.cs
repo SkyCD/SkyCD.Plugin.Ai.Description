@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
@@ -36,6 +37,11 @@ public sealed class AcpDescriptionService
     public Task<string> GenerateContentAsync(DescriptionAgentOptions options, AiGenerationRequest request,
         CancellationToken cancellationToken) =>
         RunAsync(options, (client, directory, token) => client.CompleteContentAsync(options, request, directory, token),
+            cancellationToken);
+
+    internal Task<IReadOnlyList<AcpAuthenticationMethod>?> CheckConnectionAsync(
+        DescriptionAgentOptions options, CancellationToken cancellationToken) =>
+        RunAsync(options, (client, directory, token) => client.CheckConnectionAsync(options, directory, token),
             cancellationToken);
 
     private async Task<TResult> RunAsync<TResult>(DescriptionAgentOptions options,

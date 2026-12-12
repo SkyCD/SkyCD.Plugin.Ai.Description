@@ -95,3 +95,12 @@ exceptions:
       json:
         json_exception: "The ACP JSON data is invalid."
     unauthorized_access_exception: "Access to the ACP agent files was denied."
+
+acpLogin: "Login"
+acpSignIn: "Sign in"
+acpCheckingLogin: "Checking agent sign-in…"
+acpSigningIn: "Waiting for agent sign-in…"
+acpConnected: "The agent is ready."
+acpNoSupportedLogin: "Sign-in is required. This agent offers no sign-in method SkyCD can start."
+acpChooseLogin: "Sign-in is required. Choose a method for this agent."
+acpLoginFailed: "SkyCD could not check this agent’s sign-in."
