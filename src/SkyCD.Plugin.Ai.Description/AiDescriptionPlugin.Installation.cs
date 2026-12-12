@@ -126,7 +126,7 @@ public sealed partial class AiDescriptionPlugin
                 }
             }
             committed = true;
-            if (previous is not null) TryDeleteRetiredInstall(ManagedDirectory(local, previous));
+            if (previous is not null) TryDeleteInstallDirectory(ManagedDirectory(local, previous));
             return WithRegistryDetails(choice, agent);
         }
         finally
@@ -192,7 +192,7 @@ public sealed partial class AiDescriptionPlugin
                 if (cleared) WriteAgentSettings(options);
                 throw;
             }
-            if (moved) TryDeleteRetiredInstall(retired);
+            if (moved) TryDeleteInstallDirectory(retired);
         }
     }
 
@@ -215,7 +215,7 @@ public sealed partial class AiDescriptionPlugin
             : SameExecutable(options.Executable, entryPoint);
     }
 
-    private static void TryDeleteRetiredInstall(string directory)
+    private static void TryDeleteInstallDirectory(string directory)
     {
         try
         {
@@ -281,6 +281,14 @@ public sealed partial class AiDescriptionPlugin
     private async Task<ManagedLaunch> InstallNativeAgentAsync(AcpRegistryAgent agent, Uri uri, string directory,
         string name, CancellationToken cancellationToken)
     {
+        var expectedPath = await DownloadAndExtractExecutableAsync(uri, agent.BinaryChecksum, agent.BinaryCommand!,
+            directory, cancellationToken);
+        return new ManagedLaunch(name, Path.GetRelativePath(directory, expectedPath), false, agent.BinaryArguments);
+    }
+
+    private async Task<string> DownloadAndExtractExecutableAsync(Uri uri, string? checksum, string command,
+        string directory, CancellationToken cancellationToken)
+    {
         var archive = Path.Combine(directory, ".download");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromMinutes(5));
@@ -301,14 +309,14 @@ public sealed partial class AiDescriptionPlugin
                 await destination.WriteAsync(buffer.AsMemory(0, count), timeout.Token);
             }
 
-            if (agent.BinaryChecksum is { } expected &&
-                !string.Equals(Convert.ToHexString(hash.GetHashAndReset()), expected, StringComparison.OrdinalIgnoreCase))
+            if (checksum is not null &&
+                !string.Equals(Convert.ToHexString(hash.GetHashAndReset()), checksum, StringComparison.OrdinalIgnoreCase))
                 throw new AgentChecksumMismatchException();
         }
 
         var payload = Path.Combine(directory, "payload");
         Directory.CreateDirectory(payload);
-        var expectedPath = SafeChildPath(payload, agent.BinaryCommand!);
+        var expectedPath = SafeChildPath(payload, command);
         try
         {
             await Task.Run(() => ExtractAgent(archive, payload, expectedPath, timeout.Token), timeout.Token);
@@ -319,10 +327,10 @@ public sealed partial class AiDescriptionPlugin
         }
         File.Delete(archive);
         if (!File.Exists(expectedPath))
-            throw new MissingAgentArchiveBinaryException(agent.BinaryCommand);
+            throw new MissingAgentArchiveBinaryException(command);
         if (!OperatingSystem.IsWindows())
             File.SetUnixFileMode(expectedPath, File.GetUnixFileMode(expectedPath) | UnixFileMode.UserExecute);
-        return new ManagedLaunch(name, Path.GetRelativePath(directory, expectedPath), false, agent.BinaryArguments);
+        return expectedPath;
     }
 
     private static void ExtractAgent(string archive, string destination, string executable, CancellationToken cancellationToken)
@@ -451,15 +459,23 @@ public sealed partial class AiDescriptionPlugin
         return new ManagedLaunch(name, Path.GetRelativePath(directory, script), true, agent.NpmArguments);
     }
 
-    private static async Task<ManagedLaunch> InstallUvAgentAsync(AcpRegistryAgent agent, string directory, string name,
+    private async Task<ManagedLaunch> InstallUvAgentAsync(AcpRegistryAgent agent, string directory, string name,
         CancellationToken cancellationToken)
     {
         var match = UvSpec.Match(agent.UvPackage ?? string.Empty);
         if (!match.Success) throw new UnsupportedAgentInstallerException();
-        var uv = FindExecutable("uv", SystemSearchDirectories()) ?? throw new MissingUvInstallerException();
+        var runtimeRoot = Path.Combine(dataDirectory, "acp-python");
+        var uv = await GetPrivateUvAsync(runtimeRoot, cancellationToken);
         var package = match.Groups["name"].Value;
         var scripts = Path.Combine(directory, "bin");
         var start = new ProcessStartInfo(uv) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = directory };
+        start.Environment["UV_PYTHON_INSTALL_DIR"] = Path.Combine(runtimeRoot, "python");
+        start.Environment["UV_PYTHON_INSTALL_BIN"] = "false";
+        start.Environment["UV_PYTHON_NO_REGISTRY"] = "true";
+        start.Environment["UV_MANAGED_PYTHON"] = "true";
+        start.Environment.Remove("UV_NO_MANAGED_PYTHON");
+        start.Environment["UV_PYTHON_DOWNLOADS"] = "automatic";
+        start.Environment["UV_CACHE_DIR"] = Path.Combine(runtimeRoot, "cache");
         start.Environment["UV_TOOL_DIR"] = Path.Combine(directory, "tools");
         start.Environment["UV_TOOL_BIN_DIR"] = scripts;
         foreach (var argument in new[] { "tool", "install", "--no-config", "--", package + "==" + match.Groups["version"].Value })
