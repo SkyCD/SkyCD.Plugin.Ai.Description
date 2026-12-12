@@ -58,7 +58,31 @@ public sealed class AcpDescriptionClient
                 && descriptionValue.ValueKind == JsonValueKind.String
                 && descriptionValue.GetString() is { } descriptionText
                 ? descriptionText[..Math.Min(descriptionText.Length, 512)] : null;
-            parsed.Add(new AcpAuthenticationMethod(id, name, type, description));
+            var authMethod = new AcpAuthenticationMethod(id, name, type, description);
+            if (type == "terminal")
+            {
+                if (method.TryGetProperty("args", out var args) && args.ValueKind != JsonValueKind.Null)
+                {
+                    if (args.ValueKind != JsonValueKind.Array ||
+                        args.EnumerateArray().Any(arg => arg.ValueKind != JsonValueKind.String))
+                        continue;
+                    authMethod = authMethod with { Arguments = args.EnumerateArray().Select(arg => arg.GetString()!).ToArray() };
+                }
+                if (method.TryGetProperty("env", out var env) && env.ValueKind != JsonValueKind.Null)
+                {
+                    if (env.ValueKind != JsonValueKind.Object) continue;
+                    var variables = new Dictionary<string, string>(StringComparer.Ordinal);
+                    foreach (var variable in env.EnumerateObject())
+                    {
+                        if (variable.Value.ValueKind != JsonValueKind.String ||
+                            variable.Name.Length == 0 || variable.Name.Contains('=') || variable.Name.Contains('\0'))
+                            continue;
+                        variables[variable.Name] = variable.Value.GetString()!;
+                    }
+                    authMethod = authMethod with { Environment = variables };
+                }
+            }
+            parsed.Add(authMethod);
         }
         return parsed;
     }
@@ -70,12 +94,12 @@ public sealed class AcpDescriptionClient
     private DescriptionOriginalFile? linkedOriginal;
     private readonly HashSet<string> originalReadCalls = new(StringComparer.Ordinal);
 
-    private async Task<JsonElement> InitializeAsync(DescriptionAgentOptions options, CancellationToken cancellationToken)
+    private async Task<JsonElement> InitializeAsync(DescriptionAgentOptions options, CancellationToken cancellationToken, bool terminalAuth = false)
     {
         var initialized = await RequestAsync("initialize", new
         {
             protocolVersion = 1,
-            clientCapabilities = new { fs = new { readTextFile = false, writeTextFile = false }, terminal = false, auth = new { terminal = false } },
+            clientCapabilities = new { fs = new { readTextFile = false, writeTextFile = false }, terminal = false, auth = new { terminal = terminalAuth } },
             clientInfo = new { name = "skycd-description", version = AiDescriptionPlugin.PluginVersion }
         }, cancellationToken);
         if (!initialized.TryGetProperty("protocolVersion", out var version) || version.GetInt32() != 1)
@@ -93,19 +117,47 @@ public sealed class AcpDescriptionClient
     }
 
     internal async Task<AcpConnectionCheck> CheckConnectionAsync(
-        DescriptionAgentOptions options, string directory, CancellationToken cancellationToken)
+        DescriptionAgentOptions options, string directory, CancellationToken cancellationToken, bool terminalAuth = false)
     {
-        await InitializeAsync(options, cancellationToken);
+        var initialized = await InitializeAsync(options, cancellationToken, terminalAuth);
+        var canLogout = SupportsAuthCapability(initialized, "logout");
+        string? authState = null;
+        if (SupportsAuthCapability(initialized, "status"))
+        {
+            var status = await RequestAsync("auth/status", new { }, cancellationToken);
+            if (status.TryGetProperty("state", out var state) && state.ValueKind == JsonValueKind.String)
+                authState = state.GetString();
+            if (authState == "unauthenticated")
+                return new AcpConnectionCheck(false, authMethods, canLogout, authState);
+        }
+
         try
         {
             await OpenSessionAsync(options, directory, cancellationToken);
-            return new AcpConnectionCheck(true, authMethods);
+            return new AcpConnectionCheck(true, authMethods, canLogout, authState);
         }
-        catch (AgentAuthenticationRequiredException) when (options.AuthMethodId is null)
+        catch (AgentAuthenticationRequiredException)
         {
-            return new AcpConnectionCheck(false, authMethods);
+            return new AcpConnectionCheck(false, authMethods, canLogout, "unauthenticated");
         }
     }
+
+    internal async Task<bool> LogoutAsync(DescriptionAgentOptions options, CancellationToken cancellationToken)
+    {
+        var initialized = await InitializeAsync(options, cancellationToken);
+        if (!SupportsAuthCapability(initialized, "logout")) return false;
+
+        await RequestAsync("logout", new { }, cancellationToken);
+        return true;
+    }
+
+    private static bool SupportsAuthCapability(JsonElement initialized, string capability) =>
+        initialized.TryGetProperty("agentCapabilities", out var capabilities)
+        && capabilities.ValueKind == JsonValueKind.Object
+        && capabilities.TryGetProperty("auth", out var auth)
+        && auth.ValueKind == JsonValueKind.Object
+        && auth.TryGetProperty(capability, out var value)
+        && value.ValueKind == JsonValueKind.Object;
 
     private async Task<string?> OpenSessionAsync(DescriptionAgentOptions options, string directory,
         CancellationToken cancellationToken)

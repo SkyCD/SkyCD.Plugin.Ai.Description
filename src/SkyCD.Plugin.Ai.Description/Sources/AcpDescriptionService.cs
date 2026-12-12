@@ -40,8 +40,12 @@ public sealed class AcpDescriptionService
 
     internal Task<AcpConnectionCheck> CheckConnectionAsync(
         DescriptionAgentOptions options, CancellationToken cancellationToken) =>
-        RunAsync(options, (client, directory, token) => client.CheckConnectionAsync(options, directory, token),
+        RunAsync(options, (client, directory, token) => client.CheckConnectionAsync(options, directory, token,
+                AcpLoginTerminal.IsAvailable(options.Executable)),
             cancellationToken);
+
+    internal Task<bool> LogoutAsync(DescriptionAgentOptions options, CancellationToken cancellationToken) =>
+        RunAsync(options, (client, _, token) => client.LogoutAsync(options, token), cancellationToken);
 
     private async Task<TResult> RunAsync<TResult>(DescriptionAgentOptions options,
         Func<AcpDescriptionClient, string, CancellationToken, Task<TResult>> invoke,

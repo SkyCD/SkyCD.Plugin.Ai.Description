@@ -17,18 +17,31 @@ public sealed partial class AiDescriptionPlugin
 
     internal Task<Models.AcpConnectionCheck> CheckAgentConnectionAsync(
         Models.AcpAgentChoice agent, string? methodId, CancellationToken cancellationToken)
+        => service.CheckConnectionAsync(CreateConnectionOptions(agent, methodId), cancellationToken);
+
+    internal Task<bool> LogoutAgentAsync(Models.AcpAgentChoice agent, CancellationToken cancellationToken)
+        => service.LogoutAsync(CreateConnectionOptions(agent, null), cancellationToken);
+
+    internal bool CanOpenLoginTerminal(Models.AcpAgentChoice agent)
+        => agent.Executable is { } executable && Sources.AcpLoginTerminal.IsAvailable(executable);
+
+    internal Task<bool> OpenLoginTerminalAsync(Models.AcpAgentChoice agent, Models.AcpAuthenticationMethod method,
+        CancellationToken cancellationToken)
+        => Sources.AcpLoginTerminal.RunAsync(CreateConnectionOptions(agent, null), method, cancellationToken);
+
+    private Models.DescriptionAgentOptions CreateConnectionOptions(Models.AcpAgentChoice agent, string? methodId)
     {
         var executable = agent.Executable ?? throw new Exceptions.AcpExecutableNotSelectedException();
         var configured = ReadAgentSettings();
         var options = SameExecutable(executable, configured.Executable) && agent.Arguments.SequenceEqual(configured.Arguments)
             ? configured
             : new Models.DescriptionAgentOptions { Executable = executable, Arguments = agent.Arguments };
-        return service.CheckConnectionAsync(options with
+        return options with
         {
             Enabled = true,
             AuthMethodId = methodId,
             TimeoutSeconds = methodId is null ? options.TimeoutSeconds : 300
-        }, cancellationToken);
+        };
     }
 
     internal string LoginText(string key, string fallback)

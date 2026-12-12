@@ -333,6 +333,81 @@ public sealed class AcpDescriptionTests
     }
 
     [Fact]
+    public async Task LoginPickerCancelAndLogoutPreserveTheVerifiedAgentState()
+    {
+        using var workspace = new TestWorkspace();
+        var authFile = Path.Combine(workspace.Root, "auth");
+        var executable = Path.Combine(AppContext.BaseDirectory, "FakeAgent",
+            OperatingSystem.IsWindows() ? "SkyCD.Acp.FakeAgent.exe" : "SkyCD.Acp.FakeAgent");
+        var agent = new AcpAgentChoice("Fake", executable, ["login-flow", authFile]);
+        var plugin = AcpPluginFixture.Create(Path.Combine(workspace.Root, "description.json"), null);
+        using var page = new AcpAgentsPageViewModel(plugin.GetAgentSettings, _ => Task.CompletedTask,
+            plugin.InstallAgentAsync, plugin.UpdateAgentAsync, plugin.UninstallAgent, plugin.SaveAgentSettings,
+            new Dictionary<string, string?>(), plugin: plugin);
+        await page.InitializeAsync();
+        var key = AcpAgentsPageViewModel.AgentLoginKey(agent);
+
+        await page.LoginAsync(agent, offerLogout: false, methods =>
+        {
+            Assert.Equal(2, methods.Count);
+            return Task.FromResult<AcpAuthenticationMethod?>(null);
+        }, _ => throw new InvalidOperationException(), () => throw new InvalidOperationException());
+        Assert.False(File.Exists(authFile));
+        Assert.False(page.LoginButtonLabels.ContainsKey(key));
+
+        await page.LoginAsync(agent, offerLogout: true, methods =>
+            Task.FromResult<AcpAuthenticationMethod?>(methods[1]),
+            _ => throw new InvalidOperationException(), () => throw new InvalidOperationException());
+        Assert.Equal("second", File.ReadAllText(authFile));
+        Assert.Equal("Signed in", page.LoginButtonLabels[key]);
+
+        await page.LoginAsync(agent, offerLogout: false,
+            _ => throw new InvalidOperationException(), _ => throw new InvalidOperationException(),
+            () => throw new InvalidOperationException());
+        Assert.Equal("Signed in", page.LoginButtonLabels[key]);
+
+        await page.LoginAsync(agent, offerLogout: true,
+            _ => throw new InvalidOperationException(), _ => throw new InvalidOperationException(),
+            () => Task.FromResult(true));
+        Assert.False(File.Exists(authFile));
+        Assert.False(page.LoginButtonLabels.ContainsKey(key));
+        Assert.Null(page.AcpAlertMessage);
+    }
+
+    [Fact]
+    public async Task TerminalLoginOffersConfirmationAndVerifiesASeparateAgentProcess()
+    {
+        using var workspace = new TestWorkspace();
+        var authFile = Path.Combine(workspace.Root, "auth");
+        var executable = Path.Combine(AppContext.BaseDirectory, "FakeAgent",
+            OperatingSystem.IsWindows() ? "SkyCD.Acp.FakeAgent.exe" : "SkyCD.Acp.FakeAgent");
+        var agent = new AcpAgentChoice("Fake", executable, ["terminal-login-flow", authFile]);
+        var plugin = AcpPluginFixture.Create(Path.Combine(workspace.Root, "description.json"), null);
+        var check = await plugin.CheckAgentConnectionAsync(agent, null, default);
+        Assert.False(check.SessionOpened);
+        Assert.Equal("unauthenticated", check.AuthState);
+        var method = Assert.Single(check.Methods);
+        Assert.Equal(new[] { "--login" }, method.Arguments);
+        Assert.Equal("test value", method.Environment["FAKE_ACP_LOGIN"]);
+
+        if (!OperatingSystem.IsLinux() || !plugin.CanOpenLoginTerminal(agent)) return;
+
+        using var page = new AcpAgentsPageViewModel(plugin.GetAgentSettings, _ => Task.CompletedTask,
+            plugin.InstallAgentAsync, plugin.UpdateAgentAsync, plugin.UninstallAgent, plugin.SaveAgentSettings,
+            new Dictionary<string, string?>(), plugin: plugin);
+        await page.InitializeAsync();
+
+        await page.LoginAsync(agent, offerLogout: false, _ => throw new InvalidOperationException(),
+            _ => Task.FromResult(false), () => throw new InvalidOperationException());
+        Assert.False(File.Exists(authFile));
+
+        await page.LoginAsync(agent, offerLogout: true, _ => throw new InvalidOperationException(),
+            _ => Task.FromResult(true), () => throw new InvalidOperationException());
+        Assert.Equal("terminal", File.ReadAllText(authFile));
+        Assert.Equal("Signed in", page.LoginButtonLabels[AcpAgentsPageViewModel.AgentLoginKey(agent)]);
+    }
+
+    [Fact]
     public async Task ConfiguredAgentAuthenticationRunsBeforeSessionCreation()
     {
         var writer = new StringWriter();
